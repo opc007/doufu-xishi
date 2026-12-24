@@ -12,16 +12,26 @@ import {
   type Point,
 } from "./geometry";
 
-type Screen = "title" | "play" | "pause" | "fail" | "win";
+type Screen = "title" | "play" | "pause" | "finale" | "fail" | "win";
+type Difficulty = "easy" | "hard";
+type SlashKind = "normal" | "combo" | "ult";
+type Pose = "idle" | "raise" | "chop" | "pant";
 
 type Slash = {
+  kind: SlashKind;
   lines: Line[];
   telegraph: number;
+  strike: number;
+  react: number;
   age: number;
-  invisible: boolean;
   warned: boolean;
+  struck: boolean;
   resolved: boolean;
-  flash: number;
+  hit: boolean;
+  grazed: boolean;
+  jumped: boolean;
+  comboIndex: number;
+  comboTotal: number;
 };
 
 type Chip = {
@@ -40,30 +50,30 @@ type Phase = {
   until: number;
   interval: number;
   telegraph: number;
-  cuts: number;
-  invisible: number;
   diagonal: number;
 };
 
-const PHASES: Phase[] = [
-  { name: "先看刀线", until: 50, interval: 1.45, telegraph: 0.95, cuts: 1, invisible: 0, diagonal: 0 },
-  { name: "刀加快了", until: 100, interval: 1.12, telegraph: 0.66, cuts: 1, invisible: 0, diagonal: 0.25 },
-  { name: "双刀交错", until: 150, interval: 1.2, telegraph: 0.74, cuts: 2, invisible: 0, diagonal: 0.7 },
-  { name: "闷刀", until: 200, interval: 1.02, telegraph: 0.58, cuts: 1, invisible: 0.5, diagonal: 0.35 },
-  { name: "连刀", until: 250, interval: 0.78, telegraph: 0.46, cuts: 1, invisible: 0.18, diagonal: 0.45 },
-  { name: "满案快刀", until: 300, interval: 0.7, telegraph: 0.42, cuts: 3, invisible: 0.12, diagonal: 0.8 },
+const EASY: Phase[] = [
+  { name: "她抬刀了", until: 100, interval: 1.55, telegraph: 1.02, diagonal: 0 },
+  { name: "刀快一点", until: 200, interval: 1.18, telegraph: 0.76, diagonal: 0.25 },
+  { name: "斜着砍", until: 300, interval: 0.98, telegraph: 0.6, diagonal: 0.55 },
+];
+
+const HARD: Phase[] = [
+  { name: "双刀", until: 100, interval: 1.28, telegraph: 0.82, diagonal: 0.15 },
+  { name: "交错", until: 200, interval: 1.02, telegraph: 0.64, diagonal: 0.55 },
+  { name: "连砍", until: 300, interval: 0.84, telegraph: 0.5, diagonal: 0.75 },
 ];
 
 const BOARD = {
-  nearLeft: { x: 0.245, y: 0.918 },
-  nearRight: { x: 0.84, y: 0.918 },
-  farLeft: { x: 0.432, y: 0.568 },
-  farRight: { x: 0.572, y: 0.568 },
+  nearLeft: { x: 0.198, y: 0.948 },
+  nearRight: { x: 0.828, y: 0.948 },
+  farLeft: { x: 0.408, y: 0.568 },
+  farRight: { x: 0.59, y: 0.568 },
 };
 
 const EDGE = 0.9;
-
-const BEST_KEY = "doufu-xishi-best";
+const JUMP_TIME = 0.9;
 
 const app = document.querySelector<HTMLDivElement>("#app");
 if (!app) throw new Error("missing app");
@@ -80,17 +90,21 @@ app.innerHTML = `
         </div>
         <div class="progress"><span id="bar"></span></div>
         <div class="banner" id="banner"></div>
-        <div class="hint" id="hint">左右滑动，躲开刀线</div>
+        <div class="speech" id="speech"></div>
+        <div class="jump-cue" id="jump-cue">跳！</div>
+        <div class="hint" id="hint">左右滑动躲开菜刀<br>连环砍和大招可以跳起来</div>
+        <button class="jump-btn" id="jump" type="button">跳</button>
       </div>
       <button class="icon-btn mute-float" id="mute-title" type="button">声音</button>
       <section class="screen title-screen show" id="title">
         <div class="brand">
           <h1>豆腐西施</h1>
-          <p>豆腐自己往前走。<br>左右滑动，躲开帮工的菜刀。<br>走到柜台时，看还能剩几成。</p>
+          <p>豆腐自己往前走。<br>左右滑动躲开菜刀。<br>连环砍和大招，可以跳起来。</p>
         </div>
         <div class="actions">
           <p class="best" id="best-title">本机最好成绩：还没有</p>
-          <button class="primary" id="start" type="button">开始</button>
+          <button class="primary diff" id="start-easy" type="button">简单<small>她出刀慢，只用一把刀</small></button>
+          <button class="secondary diff" id="start-hard" type="button">难<small>她双手双刀，还会突然出大招</small></button>
         </div>
       </section>
       <section class="screen" id="pause">
@@ -142,43 +156,60 @@ const percentEl = must("#percent");
 const remainEl = must("#remain");
 const barEl = must("#bar");
 const bannerEl = must("#banner");
+const speechEl = must("#speech");
+const jumpCueEl = must("#jump-cue");
 const hintEl = must("#hint");
 const muteBtn = must<HTMLButtonElement>("#mute");
 const muteTitleBtn = must<HTMLButtonElement>("#mute-title");
+const jumpBtn = must<HTMLButtonElement>("#jump");
 
 const audio = new WorkshopAudio();
 const images = {
   title: loadImage("/art/title.jpg"),
   play: loadImage("/art/play.jpg"),
   fail: loadImage("/art/fail.jpg"),
-  win: loadImage("/art/win.jpg"),
+  win: loadImage("/art/end-kiss.jpg"),
+  smash: loadImage("/art/end-smash.jpg"),
+  rub: loadImage("/art/end-rub.jpg"),
+  hearts: loadImage("/art/end-hearts.jpg"),
+  kiss: loadImage("/art/end-kiss.jpg"),
+  idle: loadImage("/art/xishi-idle.webp"),
+  raise: loadImage("/art/xishi-raise.webp"),
+  chop: loadImage("/art/xishi-chop.webp"),
+  pant: loadImage("/art/xishi-pant.webp"),
+  dualIdle: loadImage("/art/xishi-dual-idle.webp"),
+  dualRaise: loadImage("/art/xishi-dual-raise.webp"),
+  dualChop: loadImage("/art/xishi-dual-chop.webp"),
+  laugh: loadImage("/art/face-laugh.webp"),
+  rage: loadImage("/art/face-rage.webp"),
 };
 
 const params = new URLSearchParams(location.search);
 const fast = params.get("fast") === "1";
-const runSeconds = fast ? 14 : 60;
+const runSeconds = fast ? 16 : 60;
 const speed = 300 / runSeconds;
 
 let screen: Screen = "title";
+let difficulty: Difficulty = "easy";
 let tofu = starterTofu();
 let startArea = polygonArea(tofu);
 let pos = { x: 0, y: 0.16 };
 let distance = 0;
 let slashes: Slash[] = [];
 let chips: Chip[] = [];
-let spawnAt = 1.1;
+let spawnAt = 1.15;
 let elapsed = 0;
 let phaseIndex = 0;
 let bannerTimer = 0;
+let speechTimer = 0;
 let shake = 0;
-let freeze = 0;
 let hitFlash = 0;
-let dodgeBias = 0;
-let lastMoveDir = 0;
 let seed = 1;
 let rng = mulberry32(1);
 let pointerId: number | null = null;
 let lastPointerX = 0;
+let pointerStartX = 0;
+let pointerStartY = 0;
 let keys = { left: false, right: false };
 let lowFx = false;
 let fpsWindow = 0;
@@ -186,6 +217,16 @@ let fpsFrames = 0;
 let lastTs = 0;
 let resultPercent = 100;
 let resultDistance = 0;
+let missStreak = 0;
+let comboLeft = 0;
+let jumpT = -1;
+let landLock = 0;
+let pantTimer = 0;
+let reaction: "laugh" | "rage" | null = null;
+let reactionT = 0;
+let finaleT = 0;
+let finaleSaid = 0;
+let chopsSincePant = 0;
 
 stage.style.backgroundImage = "url(/art/title.jpg)";
 hud.classList.add("hidden");
@@ -194,15 +235,18 @@ resize();
 window.addEventListener("resize", resize);
 requestAnimationFrame(frame);
 
-must("#start").addEventListener("click", () => {
-  void begin();
+must("#start-easy").addEventListener("click", () => {
+  void begin("easy");
+});
+must("#start-hard").addEventListener("click", () => {
+  void begin("hard");
 });
 must("#resume").addEventListener("click", () => setScreen("play"));
 must("#retry-fail").addEventListener("click", () => {
-  void begin();
+  void begin(difficulty);
 });
 must("#retry-win").addEventListener("click", () => {
-  void begin();
+  void begin(difficulty);
 });
 must("#share-fail").addEventListener("click", () => {
   void shareResult(false);
@@ -212,11 +256,21 @@ must("#share-win").addEventListener("click", () => {
 });
 muteBtn.addEventListener("click", toggleMute);
 muteTitleBtn.addEventListener("click", toggleMute);
+jumpBtn.addEventListener("pointerdown", (event) => {
+  event.stopPropagation();
+  tryJump();
+});
 
 stage.addEventListener("pointerdown", (event) => {
+  if (screen === "finale") {
+    finaleT = 99;
+    return;
+  }
   if (screen !== "play") return;
   pointerId = event.pointerId;
   lastPointerX = event.clientX;
+  pointerStartX = event.clientX;
+  pointerStartY = event.clientY;
   stage.setPointerCapture(event.pointerId);
 });
 stage.addEventListener("pointermove", (event) => {
@@ -226,12 +280,23 @@ stage.addEventListener("pointermove", (event) => {
   lastPointerX = event.clientX;
   nudge(du);
 });
-stage.addEventListener("pointerup", endPointer);
+stage.addEventListener("pointerup", (event) => {
+  if (pointerId === event.pointerId) {
+    const dx = event.clientX - pointerStartX;
+    const dy = event.clientY - pointerStartY;
+    if (dy < -46 && Math.abs(dy) > Math.abs(dx) * 1.15) tryJump();
+  }
+  endPointer(event);
+});
 stage.addEventListener("pointercancel", endPointer);
 
 window.addEventListener("keydown", (event) => {
   if (event.key === "ArrowLeft") keys.left = true;
   if (event.key === "ArrowRight") keys.right = true;
+  if (event.code === "Space") {
+    event.preventDefault();
+    if (!event.repeat) tryJump();
+  }
 });
 window.addEventListener("keyup", (event) => {
   if (event.key === "ArrowLeft") keys.left = false;
@@ -241,12 +306,14 @@ document.addEventListener("visibilitychange", () => {
   if (document.hidden && screen === "play") setScreen("pause");
 });
 
-async function begin(): Promise<void> {
-  await audio.unlock();
+async function begin(next: Difficulty): Promise<void> {
+  difficulty = next;
   resetRun();
   setScreen("play");
-  audio.startMusic();
-  showBanner(PHASES[0].name);
+  showBanner(phases()[0].name);
+  if (params.get("finale") === "1") startFinale();
+  await audio.unlock();
+  if (screen === "play") audio.startMusic();
 }
 
 function resetRun(): void {
@@ -256,18 +323,31 @@ function resetRun(): void {
   distance = 0;
   slashes = [];
   chips = [];
-  spawnAt = 1.05;
+  spawnAt = 1.15;
   elapsed = 0;
   phaseIndex = 0;
   shake = 0;
-  freeze = 0;
   hitFlash = 0;
-  dodgeBias = 0;
-  lastMoveDir = 0;
+  missStreak = 0;
+  comboLeft = 0;
+  jumpT = -1;
+  landLock = 0;
+  pantTimer = 0;
+  reaction = null;
+  reactionT = 0;
+  finaleT = 0;
+  finaleSaid = 0;
+  chopsSincePant = 0;
   seed = (Date.now() ^ Math.floor(Math.random() * 1e9)) >>> 0;
   rng = mulberry32(seed || 1);
-  audio.setPhase(0);
+  audio.setMood(difficulty === "hard", 0);
+  audio.setTense(false);
   hintEl.classList.remove("hidden");
+  jumpCueEl.classList.remove("show");
+  speechEl.classList.remove("show");
+  bannerEl.classList.remove("show");
+  speechTimer = 0;
+  bannerTimer = 0;
 }
 
 function setScreen(next: Screen): void {
@@ -278,12 +358,21 @@ function setScreen(next: Screen): void {
   failEl.classList.toggle("show", next === "fail");
   winEl.classList.toggle("show", next === "win");
   hud.classList.toggle("hidden", next !== "play" && next !== "pause");
-  muteTitleBtn.classList.toggle("hidden", next === "play" || next === "pause");
+  muteTitleBtn.classList.toggle("hidden", next === "play" || next === "pause" || next === "finale");
   const bg =
-    next === "fail" ? "/art/fail.jpg" : next === "win" ? "/art/win.jpg" : next === "title" ? "/art/title.jpg" : "/art/play.jpg";
-  stage.style.backgroundImage = `url(${bg})`;
+    next === "fail"
+      ? "/art/fail.jpg"
+      : next === "win"
+        ? "/art/end-kiss.jpg"
+        : next === "title"
+          ? "/art/title.jpg"
+          : "/art/play.jpg";
+  stage.style.backgroundImage = next === "finale" ? "none" : `url(${bg})`;
   if (next !== "play") audio.stopMusic();
-  if (next === "play") audio.startMusic();
+  if (next === "play") void audio.unlock().then(() => {
+    if (screen === "play") audio.startMusic();
+  });
+  if (next !== "play") jumpCueEl.classList.remove("show");
 }
 
 function toggleMute(): void {
@@ -304,25 +393,23 @@ function frame(ts: number): void {
     fpsFrames = 0;
   }
   if (screen === "play") update(dt);
+  if (screen === "finale") updateFinale(dt);
   draw();
   requestAnimationFrame(frame);
 }
 
 function update(dt: number): void {
-  if (freeze > 0) {
-    freeze -= dt;
-    return;
-  }
   elapsed += dt;
   distance = Math.min(300, elapsed * speed);
   pos.y = 0.16 + (distance / 300) * 0.7;
 
-  const nextPhase = Math.min(5, Math.floor(distance / 50));
-  if (nextPhase !== phaseIndex && distance < 300) {
-    phaseIndex = nextPhase;
-    audio.setPhase(phaseIndex);
+  const nextPhase = phases().findIndex((phase) => distance < phase.until);
+  const resolvedPhase = nextPhase < 0 ? phases().length - 1 : nextPhase;
+  if (resolvedPhase !== phaseIndex && distance < 300) {
+    phaseIndex = resolvedPhase;
+    audio.setMood(difficulty === "hard", phaseIndex);
     audio.phaseBell();
-    showBanner(PHASES[phaseIndex].name);
+    showBanner(phases()[phaseIndex].name);
   }
 
   let keyDir = 0;
@@ -330,29 +417,76 @@ function update(dt: number): void {
   if (keys.right) keyDir += 1;
   if (keyDir !== 0) nudge(keyDir * 1.35 * dt);
 
+  if (jumpT >= 0) {
+    jumpT += dt;
+    if (jumpT >= JUMP_TIME) {
+      jumpT = -1;
+      landLock = 0.12;
+      audio.land();
+    }
+  } else if (landLock > 0) {
+    landLock -= dt;
+  }
+
   if (bannerTimer > 0) {
     bannerTimer -= dt;
     if (bannerTimer <= 0) bannerEl.classList.remove("show");
   }
-  if (elapsed > 2.4) hintEl.classList.add("hidden");
+  if (speechTimer > 0) {
+    speechTimer -= dt;
+    if (speechTimer <= 0) speechEl.classList.remove("show");
+  }
+  if (elapsed > 2.8) hintEl.classList.add("hidden");
   if (shake > 0) shake = Math.max(0, shake - dt * 8);
   if (hitFlash > 0) hitFlash = Math.max(0, hitFlash - dt * 3);
+  if (pantTimer > 0) pantTimer -= dt;
+  if (reaction) {
+    reactionT += dt;
+    if (reactionT > 0.9) reaction = null;
+  }
 
-  if (elapsed >= spawnAt && distance < 292) {
-    spawnSlash();
-    spawnAt = elapsed + PHASES[phaseIndex].interval * (fast ? 0.72 : 1);
+  const busy = slashes.some((slash) => slash.age < slash.telegraph + slash.strike + slash.react);
+  if (!busy && comboLeft > 0 && distance < 292) {
+    spawnSlash("combo", comboLeft);
+  } else if (!busy && elapsed >= spawnAt && distance < 292) {
+    const kind = chooseKind();
+    if (kind === "combo") {
+      comboLeft = difficulty === "hard" ? 4 : 3;
+      spawnSlash("combo", comboLeft);
+      showBanner("连环砍");
+    } else if (kind === "ult") {
+      spawnSlash("ult", 1);
+      showBanner("大招");
+    } else {
+      spawnSlash("normal", 1);
+    }
+    spawnAt = elapsed + phases()[phaseIndex].interval * (fast ? 0.78 : 1);
   }
 
   for (const slash of slashes) {
     slash.age += dt;
     if (!slash.warned && slash.age > 0.02) {
       slash.warned = true;
-      audio.warn();
+      hintEl.classList.add("hidden");
+      reaction = null;
+      speechEl.classList.remove("show");
+      speechTimer = 0;
+      if (slash.kind === "ult") audio.ultWarn();
+      else if (slash.kind === "combo" && slash.comboIndex === 1) audio.comboWarn();
+      else audio.warn();
     }
-    if (!slash.resolved && slash.age >= slash.telegraph) resolveSlash(slash);
-    if (slash.resolved) slash.flash = Math.max(0, slash.flash - dt * 4);
+    if (!slash.struck && slash.age >= slash.telegraph) {
+      slash.struck = true;
+      if (slash.kind !== "ult") audio.whoosh(slash.kind === "combo");
+    }
+    if (!slash.resolved && slash.age >= slash.telegraph + slash.strike) resolveSlash(slash);
   }
-  slashes = slashes.filter((slash) => !slash.resolved || slash.flash > 0);
+  slashes = slashes.filter((slash) => slash.age < slash.telegraph + slash.strike + slash.react);
+
+  jumpCueEl.classList.toggle(
+    "show",
+    slashes.some((slash) => slash.kind !== "normal" && !slash.resolved && slash.telegraph - slash.age < 0.5),
+  );
 
   for (const chip of chips) {
     chip.life -= dt;
@@ -369,41 +503,69 @@ function update(dt: number): void {
   barEl.style.width = `${(distance / 300) * 100}%`;
   stage.dataset.percent = percent.toFixed(1);
   stage.dataset.distance = distance.toFixed(1);
+  stage.dataset.jump = jumpHeight().toFixed(2);
 
   if (percent < 10) {
     finish(false);
     return;
   }
-  if (distance >= 300) finish(true);
+  if (distance >= 300) startFinale();
 }
 
-function spawnSlash(): void {
-  const phase = PHASES[phaseIndex];
-  const invisible = rng() < phase.invisible;
-  const lines: Line[] = [];
-  const half = Math.max(0.05, extentX());
-  const through = clamp(pos.x + dodgeBias * 0.04, -0.72, 0.72);
-  if (phase.cuts === 1) {
-    lines.push(phase.diagonal > rng() ? diagonalLine(through, (rng() > 0.5 ? 1 : -1) * (0.22 + rng() * 0.28)) : verticalLine(through));
-  } else if (phase.cuts === 2) {
-    const side = through > 0 ? -1 : 1;
-    lines.push(verticalLine(through));
-    lines.push(diagonalLine(clamp(through + side * (half * 2 + 0.28), -0.82, 0.82), side * 0.32));
-  } else {
-    const blockSide = through >= 0 ? 1 : -1;
-    lines.push(verticalLine(through));
-    lines.push(verticalLine(clamp(through + blockSide * (half * 2 + 0.26), -0.92, 0.92)));
-    lines.push(diagonalLine(clamp(through + blockSide * (half * 2 + 0.48), -0.94, 0.94), blockSide * 0.25));
-  }
+function chooseKind(): SlashKind {
+  if (elapsed < 5) return "normal";
+  const easy = difficulty === "easy";
+  const heated = missStreak >= 2;
+  const roll = rng();
+  if (heated && roll < (easy ? 0.62 : 0.78)) return rng() < 0.55 ? "combo" : "ult";
+  if (roll < (easy ? 0.08 : 0.16)) return rng() < 0.5 ? "combo" : "ult";
+  return "normal";
+}
+
+function spawnSlash(kind: SlashKind, comboMark: number): void {
+  const phase = phases()[phaseIndex];
+  const lines = buildLines(kind);
+  const telegraph =
+    kind === "ult"
+      ? (difficulty === "hard" ? 0.92 : 1.18) * (fast ? 0.85 : 1)
+      : kind === "combo"
+        ? (difficulty === "hard" ? 0.4 : 0.5) * (fast ? 0.85 : 1)
+        : phase.telegraph * (fast ? 0.85 : 1);
+  const comboTotal = kind === "combo" ? (difficulty === "hard" ? 4 : 3) : 1;
+  const comboIndex = kind === "combo" ? comboTotal - comboMark + 1 : 1;
+  if (kind === "combo") comboLeft = comboMark - 1;
   slashes.push({
+    kind,
     lines,
-    telegraph: phase.telegraph * (fast ? 0.85 : 1),
+    telegraph,
+    strike: kind === "ult" ? 0.26 : 0.2,
+    react: kind === "combo" && comboMark > 1 ? 0.16 : 0.58,
     age: 0,
-    invisible,
     warned: false,
+    struck: false,
     resolved: false,
-    flash: 0,
+    hit: false,
+    grazed: false,
+    jumped: false,
+    comboIndex,
+    comboTotal,
   });
+}
+
+function buildLines(kind: SlashKind): Line[] {
+  const half = Math.max(0.05, extentX());
+  const through = clamp(pos.x, -0.86, 0.86);
+  const dual = difficulty === "hard";
+  if (!dual) {
+    const phase = phases()[phaseIndex];
+    if (kind === "ult") return [verticalLine(through)];
+    return [phase.diagonal > rng() ? diagonalLine(through, (rng() > 0.5 ? 1 : -1) * (0.2 + rng() * 0.26)) : verticalLine(through)];
+  }
+  const blockSide = through >= 0 ? -1 : 1;
+  let second = through + blockSide * (half * 2 + (kind === "ult" ? 0.32 : 0.26));
+  if (second < -0.94 || second > 0.94) second = through - blockSide * (half * 2 + 0.26);
+  second = clamp(second, -0.94, 0.94);
+  return [verticalLine(through), verticalLine(second)];
 }
 
 function verticalLine(u: number): Line {
@@ -416,38 +578,80 @@ function diagonalLine(u: number, slope: number): Line {
 
 function resolveSlash(slash: Slash): void {
   slash.resolved = true;
-  slash.flash = 1;
-  audio.whoosh(true);
-  let hit = false;
-  let grazed = false;
-  for (const line of slash.lines) {
-    const local = toLocalLine(line);
-    const worldPoly = tofu.map((p) => ({ x: p.x + pos.x, y: p.y + pos.y }));
-    const split = splitByLine(worldPoly, line);
-    if (split) {
-      hit = true;
-      const before = polygonArea(tofu);
-      tofu = split.kept.map((p) => ({ x: p.x - pos.x, y: p.y - pos.y }));
-      const lost = before - polygonArea(tofu);
-      spawnChip(split.chip);
-      audio.cut(Math.min(1, (lost / Math.max(startArea, 0.001)) * 4));
-      shake = 1;
-      freeze = 0.07;
-      hitFlash = 1;
-      recenterTofu();
-    } else if (distanceToPolygon(worldPoly, line) < 0.05 || distanceToPolygon(tofu, local) < 0.05) {
-      grazed = true;
+  const airborne = jumpHeight() > 0.32;
+  const jumpSafe = slash.kind !== "normal" && airborne;
+  if (slash.kind === "ult") audio.ultHit();
+  if (jumpSafe) {
+    slash.jumped = true;
+    audio.graze();
+    buzz(10);
+  } else {
+    let hit = false;
+    let grazed = false;
+    for (const line of slash.lines) {
+      const local = toLocalLine(line);
+      const worldPoly = tofu.map((p) => ({ x: p.x + pos.x, y: p.y + pos.y }));
+      const split = splitByLine(worldPoly, line);
+      if (split) {
+        hit = true;
+        const before = polygonArea(tofu);
+        tofu = split.kept.map((p) => ({ x: p.x - pos.x, y: p.y - pos.y }));
+        const lost = before - polygonArea(tofu);
+        spawnChip(split.chip);
+        audio.cut(Math.min(1, (lost / Math.max(startArea, 0.001)) * 4));
+        shake = 1;
+        hitFlash = 1;
+        recenterTofu();
+      } else if (distanceToPolygon(worldPoly, line) < 0.05 || distanceToPolygon(tofu, local) < 0.05) {
+        grazed = true;
+      }
+    }
+    slash.hit = hit;
+    slash.grazed = grazed;
+    if (!hit && grazed) {
+      audio.graze();
+      buzz(12);
+    } else if (hit) {
+      buzz(28);
     }
   }
-  if (!hit && grazed) {
-    audio.graze();
-    buzz(12);
-  } else if (hit) {
-    buzz(28);
+
+  const lastOfCombo = slash.kind !== "combo" || slash.comboIndex >= slash.comboTotal;
+  if (slash.kind === "combo" && lastOfCombo) audio.comboEnd();
+  if (slash.hit) {
+    missStreak = 0;
+    if (lastOfCombo) showReaction("laugh", slash.kind === "ult");
+  } else {
+    missStreak += 1;
+    if (lastOfCombo) showReaction("rage", slash.kind === "ult");
   }
-  if (!hit && Math.abs(lastMoveDir) > 0) {
-    dodgeBias = dodgeBias * 0.65 + lastMoveDir * 0.35;
+  chopsSincePant += 1;
+  if (chopsSincePant >= (difficulty === "hard" ? 3 : 4)) {
+    pantTimer = 0.7;
+    chopsSincePant = 0;
+    audio.pant();
   }
+}
+
+function showReaction(kind: "laugh" | "rage", big: boolean): void {
+  reaction = kind;
+  reactionT = 0;
+  if (kind === "laugh") {
+    const line = big ? "哈哈，这下跑不掉了！" : "哈哈，砍到了！";
+    say(line);
+    audio.laugh(big);
+  } else {
+    const line = big ? "站住！大招都躲开了？" : "又让你滑开了！";
+    say(line);
+    audio.rage();
+  }
+}
+
+function say(text: string): void {
+  speechEl.textContent = text;
+  speechEl.classList.add("show");
+  speechTimer = 1.15;
+  audio.speak(text);
 }
 
 function toLocalLine(line: Line): Line {
@@ -472,12 +676,22 @@ function spawnChip(worldChip: Point[]): void {
 function nudge(du: number): void {
   if (Math.abs(du) < 0.0001) return;
   hintEl.classList.add("hidden");
-  const before = pos.x;
   pos.x += du;
   clampTofu();
-  const dir = Math.sign(pos.x - before);
-  if (dir !== 0) lastMoveDir = dir;
   audio.slide(Math.abs(du) / 0.016);
+}
+
+function tryJump(): void {
+  if (screen !== "play") return;
+  if (jumpT >= 0 || landLock > 0) return;
+  jumpT = 0;
+  hintEl.classList.add("hidden");
+  audio.jump();
+}
+
+function jumpHeight(): number {
+  if (jumpT < 0) return 0;
+  return Math.sin(Math.PI * clamp(jumpT / JUMP_TIME, 0, 1));
 }
 
 function recenterTofu(): void {
@@ -489,9 +703,7 @@ function recenterTofu(): void {
 
 function clampTofu(): void {
   const box = bounds(tofu);
-  const minCenter = -EDGE - box.minX;
-  const maxCenter = EDGE - box.maxX;
-  pos.x = clamp(pos.x, minCenter, maxCenter);
+  pos.x = clamp(pos.x, -EDGE - box.minX, EDGE - box.maxX);
 }
 
 function extentX(): number {
@@ -503,16 +715,44 @@ function currentPercent(): number {
   return (polygonArea(tofu) / startArea) * 100;
 }
 
-function finish(won: boolean): void {
+function startFinale(): void {
   resultPercent = currentPercent();
   resultDistance = distance;
+  finaleT = 0;
+  finaleSaid = 0;
+  audio.stopMusic();
+  setScreen("finale");
+}
+
+function updateFinale(dt: number): void {
+  finaleT += dt;
+  if (finaleSaid === 0 && finaleT > 0.15) {
+    finaleSaid = 1;
+    audio.smash();
+  }
+  if (finaleSaid === 1 && finaleT > 1.15) {
+    finaleSaid = 2;
+    say("哎呀！");
+    audio.rage();
+  }
+  if (finaleSaid === 2 && finaleT > 3.3) {
+    finaleSaid = 3;
+    audio.kiss();
+  }
+  if (finaleT >= 4.6) finish(true);
+}
+
+function finish(won: boolean): void {
+  resultPercent = currentPercent() || resultPercent;
+  if (!won) resultDistance = distance;
+  const key = bestKey();
   if (won) {
-    const best = Number(localStorage.getItem(BEST_KEY) || "0");
-    if (resultPercent > best) localStorage.setItem(BEST_KEY, resultPercent.toFixed(1));
+    const best = Number(localStorage.getItem(key) || "0");
+    if (resultPercent > best) localStorage.setItem(key, resultPercent.toFixed(1));
     refreshBest();
     must("#win-percent").textContent = `${resultPercent.toFixed(1)}%`;
     must("#grade").textContent = gradeFor(resultPercent);
-    must("#win-copy").textContent = `豆腐撞上了柜台。本机最好 ${bestText()}`;
+    must("#win-copy").textContent = `${difficulty === "hard" ? "难" : "简单"} · 豆腐撞上了西施 · 最好 ${bestText()}`;
     audio.win();
     setScreen("win");
   } else {
@@ -531,19 +771,31 @@ function gradeFor(percent: number): string {
   return "险些成汤";
 }
 
+function bestKey(): string {
+  return difficulty === "hard" ? "doufu-xishi-best-hard" : "doufu-xishi-best-easy";
+}
+
 function refreshBest(): void {
-  must("#best-title").textContent = `本机最好成绩：${bestText()}`;
+  must("#best-title").textContent = `简单最好 ${readBest("doufu-xishi-best-easy")} · 难最好 ${readBest("doufu-xishi-best-hard")}`;
+}
+
+function readBest(key: string): string {
+  const best = localStorage.getItem(key);
+  return best ? `${best}%` : "还没有";
 }
 
 function bestText(): string {
-  const best = localStorage.getItem(BEST_KEY);
-  return best ? `${best}%` : "还没有";
+  return readBest(bestKey());
 }
 
 function showBanner(text: string): void {
   bannerEl.textContent = text;
   bannerEl.classList.add("show");
-  bannerTimer = 1.3;
+  bannerTimer = 1.15;
+}
+
+function phases(): Phase[] {
+  return difficulty === "hard" ? HARD : EASY;
 }
 
 function draw(): void {
@@ -553,10 +805,20 @@ function draw(): void {
   if (canvas.width !== Math.floor(w * dpr) || canvas.height !== Math.floor(h * dpr)) resize();
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   ctx.clearRect(0, 0, w, h);
+  if (screen === "finale") {
+    drawFinale(w, h);
+    return;
+  }
   if (screen !== "play" && screen !== "pause") return;
 
   ctx.save();
   if (shake > 0) ctx.translate((Math.random() - 0.5) * 8 * shake, (Math.random() - 0.5) * 6 * shake);
+  if (slashes.some((slash) => slash.kind === "ult" && !slash.resolved)) {
+    ctx.fillStyle = "rgba(20, 4, 4, 0.28)";
+    ctx.fillRect(0, 0, w, h);
+  }
+
+  drawXishi();
 
   ctx.save();
   path([project(-1, 0), project(1, 0), project(1, 1), project(-1, 1)]);
@@ -566,6 +828,7 @@ function draw(): void {
   for (const chip of chips) drawChip(chip);
   drawTofu();
   if (currentPercent() < 28) drawSteam();
+  drawReaction(w, h);
   if (hitFlash > 0) {
     ctx.fillStyle = `rgba(255, 236, 220, ${0.16 * hitFlash})`;
     ctx.fillRect(0, 0, w, h);
@@ -573,50 +836,135 @@ function draw(): void {
   ctx.restore();
 }
 
+function currentPose(): Pose {
+  if (slashes.some((slash) => slash.struck && slash.age < slash.telegraph + slash.strike + 0.18)) return "chop";
+  if (slashes.some((slash) => !slash.struck)) return "raise";
+  if (pantTimer > 0) return "pant";
+  return "idle";
+}
+
+function drawXishi(): void {
+  const pose = currentPose();
+  const hard = difficulty === "hard";
+  const sprite =
+    pose === "raise"
+      ? hard
+        ? images.dualRaise
+        : images.raise
+      : pose === "chop"
+        ? hard
+          ? images.dualChop
+          : images.chop
+        : pose === "pant"
+          ? images.pant
+          : hard
+            ? images.dualIdle
+            : images.idle;
+  const reference = hard ? images.dualIdle : images.idle;
+  if (!sprite.complete || sprite.naturalWidth === 0 || !reference.complete || reference.naturalHeight === 0) return;
+  const stand = project(0, 1);
+  const scale = (stage.clientHeight * 0.33) / reference.naturalHeight;
+  const drawW = sprite.naturalWidth * scale;
+  const drawH = sprite.naturalHeight * scale;
+  const bob = Math.sin(elapsed * (pantTimer > 0 ? 10 : 3.2)) * (pantTimer > 0 ? 4 : 2);
+  const x = stand.x - drawW / 2;
+  const y = stand.y - drawH + 28 + bob;
+  ctx.save();
+  ctx.fillStyle = "rgba(18, 8, 4, 0.32)";
+  ctx.beginPath();
+  ctx.ellipse(stand.x, stand.y + 8, Math.max(28, drawW * 0.2), 9, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.restore();
+  ctx.drawImage(sprite, x, y, drawW, drawH);
+}
+
+function drawReaction(w: number, h: number): void {
+  if (!reaction || reactionT < 0.22) return;
+  const face = reaction === "laugh" ? images.laugh : images.rage;
+  if (!face.complete || face.naturalWidth === 0) return;
+  const grow = Math.min(1, (reactionT - 0.22) / 0.12);
+  const size = Math.min(w * 0.78, h * 0.34) * (0.86 + grow * 0.14);
+  const wobble = Math.sin(reactionT * 18) * 7 * grow;
+  const x = w / 2 - size / 2 + wobble;
+  const y = Math.max(88, h * 0.09);
+  ctx.save();
+  ctx.globalAlpha = Math.min(1, reactionT / 0.08);
+  ctx.drawImage(face, x, y, size, size * (face.naturalHeight / face.naturalWidth));
+  ctx.restore();
+}
+
 function drawSlash(slash: Slash): void {
   const urgency = Math.min(1, slash.age / Math.max(0.001, slash.telegraph));
+  const striking = slash.struck && !slash.resolved;
+  const strikeT = striking ? clamp((slash.age - slash.telegraph) / slash.strike, 0, 1) : slash.resolved ? 1 : 0;
   for (const line of slash.lines) {
     const ends = lineEnds(line);
     if (!ends) continue;
     const a = project(ends[0].x, ends[0].y);
     const b = project(ends[1].x, ends[1].y);
-    if (!slash.resolved) {
-      if (slash.invisible) {
-        const cue = project(0.42, 0.34);
-        ctx.fillStyle = `rgba(255, 214, 170, ${0.25 + urgency * 0.55})`;
-        ctx.beginPath();
-        ctx.arc(cue.x + stage.clientWidth * 0.18, cue.y, 10 + urgency * 8, 0, Math.PI * 2);
-        ctx.fill();
-        continue;
-      }
-      ctx.strokeStyle = `rgba(214, 62, 46, ${0.55 + urgency * 0.45})`;
-      ctx.lineWidth = 5 + urgency * 4;
-      ctx.shadowColor = "rgba(255, 92, 64, 0.9)";
-      ctx.shadowBlur = 16;
+    if (!slash.struck) {
+      const hot = slash.kind === "ult";
+      ctx.strokeStyle = hot ? `rgba(255, 72, 48, ${0.55 + urgency * 0.45})` : `rgba(214, 62, 46, ${0.5 + urgency * 0.45})`;
+      ctx.lineWidth = (hot ? 7 : 5) + urgency * 4;
+      ctx.shadowColor = hot ? "rgba(255, 80, 40, 0.95)" : "rgba(255, 92, 64, 0.9)";
+      ctx.shadowBlur = hot ? 22 : 16;
       ctx.beginPath();
       ctx.moveTo(a.x, a.y);
       ctx.lineTo(b.x, b.y);
       ctx.stroke();
       ctx.shadowBlur = 0;
-    } else if (slash.flash > 0) {
-      ctx.strokeStyle = `rgba(255, 248, 240, ${slash.flash})`;
-      ctx.lineWidth = 5;
+    }
+    if (striking || (slash.resolved && slash.age < slash.telegraph + slash.strike + 0.12)) {
+      const tip = {
+        x: a.x + (b.x - a.x) * strikeT,
+        y: a.y + (b.y - a.y) * strikeT,
+      };
+      ctx.strokeStyle = `rgba(255, 248, 236, ${0.85 - strikeT * 0.25})`;
+      ctx.lineWidth = slash.kind === "ult" ? 10 : 6;
       ctx.beginPath();
       ctx.moveTo(a.x, a.y);
-      ctx.lineTo(b.x, b.y);
+      ctx.lineTo(tip.x, tip.y);
       ctx.stroke();
+      drawBlade(tip.x, tip.y, Math.atan2(b.y - a.y, b.x - a.x), slash.kind === "ult", boardPixelWidth());
     }
   }
 }
 
-function drawTofu(): void {
-  const wobble = Math.sin(elapsed * 9) * (0.003 + (1 - currentPercent() / 100) * 0.005);
-  const top = tofu.map((p) => project(p.x + pos.x + wobble, p.y + pos.y));
-  const depth = 10 + (1 - pos.y) * 16;
-  const side = top.map((p) => ({ x: p.x, y: p.y + depth }));
-  const shadow = side.map((p) => ({ x: p.x + 4, y: p.y + 6 }));
+function drawBlade(x: number, y: number, angle: number, heavy: boolean, boardWidth: number): void {
+  const s = Math.max(0.72, Math.min(1.35, boardWidth / 280)) * (heavy ? 1.25 : 1);
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.rotate(angle);
+  ctx.fillStyle = "#5c3a24";
+  ctx.fillRect(-34 * s, -5 * s, 24 * s, 10 * s);
+  ctx.fillStyle = "#e8eef3";
+  ctx.beginPath();
+  ctx.moveTo(-8 * s, -9 * s);
+  ctx.lineTo(42 * s, -13 * s);
+  ctx.lineTo(46 * s, 11 * s);
+  ctx.lineTo(-6 * s, 12 * s);
+  ctx.closePath();
+  ctx.fill();
+  ctx.strokeStyle = "rgba(255, 255, 255, 0.85)";
+  ctx.lineWidth = 1.5;
+  ctx.beginPath();
+  ctx.moveTo(4 * s, -8 * s);
+  ctx.lineTo(40 * s, -11 * s);
+  ctx.stroke();
+  ctx.restore();
+}
 
-  ctx.fillStyle = "rgba(28, 14, 8, 0.32)";
+function drawTofu(): void {
+  const hop = jumpHeight();
+  const wobble = Math.sin(elapsed * 9) * (0.003 + (1 - currentPercent() / 100) * 0.005);
+  const ground = tofu.map((p) => project(p.x + pos.x + wobble, p.y + pos.y));
+  const lift = hop * stage.clientHeight * 0.17;
+  const top = ground.map((p) => ({ x: p.x, y: p.y - lift }));
+  const depth = (10 + (1 - pos.y) * 16) * (1 - hop * 0.35);
+  const side = top.map((p) => ({ x: p.x, y: p.y + depth }));
+  const shadow = ground.map((p) => ({ x: p.x + 4, y: p.y + 6 }));
+
+  ctx.fillStyle = `rgba(28, 14, 8, ${0.32 - hop * 0.16})`;
   path(shadow);
   ctx.fill();
 
@@ -676,15 +1024,62 @@ function drawChip(chip: Chip): void {
 
 function drawSteam(): void {
   const c = project(pos.x, pos.y);
+  const lift = jumpHeight() * stage.clientHeight * 0.17;
   for (let i = 0; i < 3; i++) {
     const t = (elapsed * 0.7 + i * 0.3) % 1;
     ctx.strokeStyle = `rgba(255, 244, 230, ${0.35 * (1 - t)})`;
     ctx.lineWidth = 2;
     ctx.beginPath();
-    ctx.moveTo(c.x - 8 + i * 8, c.y - 10 - t * 28);
-    ctx.quadraticCurveTo(c.x + i * 4, c.y - 24 - t * 28, c.x - 4 + i * 10, c.y - 36 - t * 28);
+    ctx.moveTo(c.x - 8 + i * 8, c.y - lift - 10 - t * 28);
+    ctx.quadraticCurveTo(c.x + i * 4, c.y - lift - 24 - t * 28, c.x - 4 + i * 10, c.y - lift - 36 - t * 28);
     ctx.stroke();
   }
+}
+
+function drawFinale(w: number, h: number): void {
+  const shots = [
+    { until: 1.15, image: images.smash },
+    { until: 2.5, image: images.rub },
+    { until: 3.4, image: images.hearts },
+    { until: 99, image: images.kiss },
+  ];
+  const shot = shots.find((item) => finaleT < item.until) ?? shots[shots.length - 1];
+  drawCover(shot.image, w, h, finaleT > 1.15 && finaleT < 2.5 ? Math.sin(finaleT * 28) * 6 : 0);
+  if (finaleT < 2.5 && finaleT > 1.15) {
+    ctx.fillStyle = "rgba(255, 244, 230, 0.9)";
+    ctx.font = "700 28px sans-serif";
+    ctx.textAlign = "center";
+    ctx.fillText("哎呀！", w / 2, h * 0.18);
+  }
+  if (finaleT > 3.3) {
+    for (let i = 0; i < 5; i++) {
+      const t = (finaleT - 3.3 + i * 0.18) % 1.1;
+      ctx.fillStyle = `rgba(214, 48, 62, ${0.85 - t * 0.6})`;
+      drawHeart(w * (0.42 + i * 0.04), h * (0.42 - t * 0.18), 10 + i);
+    }
+  }
+  ctx.fillStyle = "rgba(246, 239, 228, 0.8)";
+  ctx.font = "16px sans-serif";
+  ctx.textAlign = "center";
+  ctx.fillText("点一下跳过", w / 2, h - 28);
+}
+
+function drawCover(image: HTMLImageElement, w: number, h: number, shakeX: number): void {
+  if (!image.complete || image.naturalWidth === 0) return;
+  const scale = Math.max(w / image.naturalWidth, h / image.naturalHeight);
+  const dw = image.naturalWidth * scale;
+  const dh = image.naturalHeight * scale;
+  ctx.drawImage(image, (w - dw) / 2 + shakeX, (h - dh) / 2, dw, dh);
+}
+
+function drawHeart(x: number, y: number, size: number): void {
+  ctx.beginPath();
+  ctx.moveTo(x, y + size * 0.3);
+  ctx.bezierCurveTo(x, y, x - size, y, x - size, y + size * 0.35);
+  ctx.bezierCurveTo(x - size, y + size * 0.7, x, y + size, x, y + size * 1.15);
+  ctx.bezierCurveTo(x, y + size, x + size, y + size * 0.7, x + size, y + size * 0.35);
+  ctx.bezierCurveTo(x + size, y, x, y, x, y + size * 0.3);
+  ctx.fill();
 }
 
 function lineEnds(line: Line): [Point, Point] | null {
@@ -758,7 +1153,7 @@ async function shareResult(won: boolean): Promise<void> {
   card.height = 1280;
   const g = card.getContext("2d");
   if (!g) return;
-  const bg = await (won ? images.win : images.fail);
+  const bg = await (won ? images.kiss : images.fail);
   g.drawImage(bg, 0, 0, 720, 1280);
   g.fillStyle = "rgba(16, 10, 8, 0.55)";
   g.fillRect(0, 860, 720, 420);
@@ -771,7 +1166,7 @@ async function shareResult(won: boolean): Promise<void> {
   g.font = "32px sans-serif";
   g.fillText(won ? gradeFor(resultPercent) : `走了 ${Math.floor(resultDistance)} 厘米，成了豆腐汤`, 360, 1110);
   g.font = "26px sans-serif";
-  g.fillText("左右滑动，看你能剩几成", 360, 1170);
+  g.fillText(difficulty === "hard" ? "难 · 双刀" : "简单 · 单刀", 360, 1170);
 
   const blob = await new Promise<Blob | null>((resolve) => card.toBlob(resolve, "image/png"));
   if (!blob) return;
@@ -841,17 +1236,23 @@ function endPointer(event: PointerEvent): void {
 }
 
 setScreen("title");
-void Promise.all(Object.values(images).map((img) => img.decode().catch(() => undefined)));
+void Promise.all(Object.values(images).map((img) => img.decode().catch(() => undefined))).then(() => {
+  const auto = params.get("autostart");
+  if (auto === "easy" || auto === "hard") void begin(auto);
+});
 
 if (params.get("debug") === "1") {
   (window as Window & { __doufu?: () => unknown }).__doufu = () => ({
     screen,
+    difficulty,
     x: pos.x,
     y: pos.y,
     percent: currentPercent(),
     distance,
+    jump: jumpHeight(),
+    reaction,
     lines: slashes
       .filter((slash) => !slash.resolved)
-      .flatMap((slash) => slash.lines.map((line) => ({ ...line, invisible: slash.invisible }))),
+      .flatMap((slash) => slash.lines.map((line) => ({ ...line, kind: slash.kind }))),
   });
 }

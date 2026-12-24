@@ -157,6 +157,18 @@ export class WorkshopAudio {
     this.tone(210, 0.16, 0.03, "sine", 0.04);
   }
 
+  ember(level: number): void {
+    const heat = Math.max(0.15, Math.min(1, level));
+    this.noiseBurst(0.16 + heat * 0.12, 0.03 + heat * 0.03);
+    this.tone(90 + heat * 40, 0.2, 0.04 + heat * 0.04, "sawtooth");
+  }
+
+  deflate(): void {
+    this.noiseBurst(0.28, 0.04);
+    this.tone(196, 0.28, 0.05, "sine");
+    this.tone(146, 0.36, 0.04, "triangle", 0.08);
+  }
+
   comboWarn(): void {
     this.setTense(true);
     this.tone(146, 0.28, 0.05, "sawtooth");

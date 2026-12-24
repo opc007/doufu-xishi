@@ -15,7 +15,7 @@ import {
 type Screen = "title" | "play" | "pause" | "finale" | "fail" | "win";
 type Difficulty = "easy" | "hard";
 type SlashKind = "normal" | "combo" | "ult";
-type Pose = "idle" | "raise" | "chop" | "pant";
+type Mood = "chop" | "happy" | "deflate";
 
 type Slash = {
   kind: SlashKind;
@@ -92,14 +92,14 @@ app.innerHTML = `
         <div class="banner" id="banner"></div>
         <div class="speech" id="speech"></div>
         <div class="jump-cue" id="jump-cue">跳！</div>
-        <div class="hint" id="hint">左右滑动躲开菜刀<br>连环砍和大招可以跳起来</div>
+        <div class="hint" id="hint">左右滑动躲开菜刀<br>砍空案板会起火，火旺了放大招<br>连环砍和大招可以跳起来</div>
         <button class="jump-btn" id="jump" type="button">跳</button>
       </div>
       <button class="icon-btn mute-float" id="mute-title" type="button">声音</button>
       <section class="screen title-screen show" id="title">
         <div class="brand">
           <h1>豆腐西施</h1>
-          <p>豆腐自己往前走。<br>左右滑动躲开菜刀。<br>连环砍和大招，可以跳起来。</p>
+          <p>豆腐自己往前走。<br>左右滑动躲开菜刀。<br>砍空了案板会起火，火旺了她会放大招。<br>连环砍和大招，可以跳起来。</p>
         </div>
         <div class="actions">
           <p class="best" id="best-title">本机最好成绩：还没有</p>
@@ -173,16 +173,20 @@ const images = {
   rub: loadImage("/art/end-rub.jpg"),
   hearts: loadImage("/art/end-hearts.jpg"),
   kiss: loadImage("/art/end-kiss.jpg"),
-  idle: loadImage("/art/xishi-idle.webp"),
-  raise: loadImage("/art/xishi-raise.webp"),
-  chop: loadImage("/art/xishi-chop.webp"),
-  pant: loadImage("/art/xishi-pant.webp"),
-  dualIdle: loadImage("/art/xishi-dual-idle.webp"),
-  dualRaise: loadImage("/art/xishi-dual-raise.webp"),
-  dualChop: loadImage("/art/xishi-dual-chop.webp"),
-  laugh: loadImage("/art/face-laugh.webp"),
-  rage: loadImage("/art/face-rage.webp"),
+  chopHappy: loadImage("/art/chop-happy.webp"),
+  chopDeflate: loadImage("/art/chop-deflate.webp"),
+  chopPoster: loadImage("/art/chop-poster.webp"),
+  dualHappy: loadImage("/art/dual-happy.webp"),
+  dualDeflate: loadImage("/art/dual-deflate.webp"),
+  dualPoster: loadImage("/art/dual-poster.webp"),
 };
+
+const chopLoop = makeLoop("/art/chop-loop.mp4");
+const dualLoop = makeLoop("/art/dual-loop.mp4");
+const keyCanvas = document.createElement("canvas");
+const keyContext = keyCanvas.getContext("2d", { willReadFrequently: true });
+if (!keyContext) throw new Error("key canvas");
+const keyCtx: CanvasRenderingContext2D = keyContext;
 
 const params = new URLSearchParams(location.search);
 const fast = params.get("fast") === "1";
@@ -221,12 +225,13 @@ let missStreak = 0;
 let comboLeft = 0;
 let jumpT = -1;
 let landLock = 0;
-let pantTimer = 0;
-let reaction: "laugh" | "rage" | null = null;
-let reactionT = 0;
+let fire = 0;
+let fireGoal = 0;
+let mood: Mood = "chop";
+let moodT = 0;
+let ultPending = false;
 let finaleT = 0;
 let finaleSaid = 0;
-let chopsSincePant = 0;
 
 stage.style.backgroundImage = "url(/art/title.jpg)";
 hud.classList.add("hidden");
@@ -332,12 +337,14 @@ function resetRun(): void {
   comboLeft = 0;
   jumpT = -1;
   landLock = 0;
-  pantTimer = 0;
-  reaction = null;
-  reactionT = 0;
+  fire = 0;
+  fireGoal = 0;
+  mood = "chop";
+  moodT = 0;
+  ultPending = false;
   finaleT = 0;
   finaleSaid = 0;
-  chopsSincePant = 0;
+  startChopLoops();
   seed = (Date.now() ^ Math.floor(Math.random() * 1e9)) >>> 0;
   rng = mulberry32(seed || 1);
   audio.setMood(difficulty === "hard", 0);
@@ -369,9 +376,14 @@ function setScreen(next: Screen): void {
           : "/art/play.jpg";
   stage.style.backgroundImage = next === "finale" ? "none" : `url(${bg})`;
   if (next !== "play") audio.stopMusic();
-  if (next === "play") void audio.unlock().then(() => {
-    if (screen === "play") audio.startMusic();
-  });
+  if (next === "play") {
+    startChopLoops();
+    void audio.unlock().then(() => {
+      if (screen === "play") audio.startMusic();
+    });
+  } else {
+    pauseChopLoops();
+  }
   if (next !== "play") jumpCueEl.classList.remove("show");
 }
 
@@ -439,28 +451,34 @@ function update(dt: number): void {
   if (elapsed > 2.8) hintEl.classList.add("hidden");
   if (shake > 0) shake = Math.max(0, shake - dt * 8);
   if (hitFlash > 0) hitFlash = Math.max(0, hitFlash - dt * 3);
-  if (pantTimer > 0) pantTimer -= dt;
-  if (reaction) {
-    reactionT += dt;
-    if (reactionT > 0.9) reaction = null;
+  const fireSpeed = mood === "deflate" ? 6.2 : 1.15;
+  fire += (fireGoal - fire) * Math.min(1, dt * fireSpeed);
+  if (mood !== "chop") {
+    moodT += dt;
+    if (mood === "happy" && moodT > 1.25) resumeChopping();
+    if (mood === "deflate" && moodT > 1.35) resumeChopping();
   }
+  syncChopRate();
 
   const busy = slashes.some((slash) => slash.age < slash.telegraph + slash.strike + slash.react);
-  if (!busy && comboLeft > 0 && distance < 292) {
+  const holding = mood !== "chop";
+  if (!holding && !busy && comboLeft > 0 && distance < 292) {
     spawnSlash("combo", comboLeft);
-  } else if (!busy && elapsed >= spawnAt && distance < 292) {
+  } else if (!holding && !busy && elapsed >= spawnAt && distance < 292) {
     const kind = chooseKind();
     if (kind === "combo") {
       comboLeft = difficulty === "hard" ? 4 : 3;
       spawnSlash("combo", comboLeft);
       showBanner("连环砍");
     } else if (kind === "ult") {
+      ultPending = false;
       spawnSlash("ult", 1);
       showBanner("大招");
     } else {
       spawnSlash("normal", 1);
     }
-    spawnAt = elapsed + phases()[phaseIndex].interval * (fast ? 0.78 : 1);
+    const pace = missStreak === 0 ? 1.16 : 1 - fire * 0.32;
+    spawnAt = elapsed + phases()[phaseIndex].interval * pace * (fast ? 0.78 : 1);
   }
 
   for (const slash of slashes) {
@@ -468,7 +486,6 @@ function update(dt: number): void {
     if (!slash.warned && slash.age > 0.02) {
       slash.warned = true;
       hintEl.classList.add("hidden");
-      reaction = null;
       speechEl.classList.remove("show");
       speechTimer = 0;
       if (slash.kind === "ult") audio.ultWarn();
@@ -477,6 +494,7 @@ function update(dt: number): void {
     }
     if (!slash.struck && slash.age >= slash.telegraph) {
       slash.struck = true;
+      if (mood === "chop") activeLoop().currentTime = 0.5;
       if (slash.kind !== "ult") audio.whoosh(slash.kind === "combo");
     }
     if (!slash.resolved && slash.age >= slash.telegraph + slash.strike) resolveSlash(slash);
@@ -512,13 +530,14 @@ function update(dt: number): void {
   if (distance >= 300) startFinale();
 }
 
+function fireThreshold(): number {
+  return difficulty === "hard" ? 4 : 3;
+}
+
 function chooseKind(): SlashKind {
+  if (ultPending) return "ult";
   if (elapsed < 5) return "normal";
-  const easy = difficulty === "easy";
-  const heated = missStreak >= 2;
-  const roll = rng();
-  if (heated && roll < (easy ? 0.62 : 0.78)) return rng() < 0.55 ? "combo" : "ult";
-  if (roll < (easy ? 0.08 : 0.16)) return rng() < 0.5 ? "combo" : "ult";
+  if (missStreak >= 2 && rng() < 0.72) return "combo";
   return "normal";
 }
 
@@ -620,31 +639,42 @@ function resolveSlash(slash: Slash): void {
   if (slash.kind === "combo" && lastOfCombo) audio.comboEnd();
   if (slash.hit) {
     missStreak = 0;
-    if (lastOfCombo) showReaction("laugh", slash.kind === "ult");
+    ultPending = false;
+    fireGoal = 0;
+    if (lastOfCombo) beginHappy(slash.kind === "ult");
   } else {
     missStreak += 1;
-    if (lastOfCombo) showReaction("rage", slash.kind === "ult");
-  }
-  chopsSincePant += 1;
-  if (chopsSincePant >= (difficulty === "hard" ? 3 : 4)) {
-    pantTimer = 0.7;
-    chopsSincePant = 0;
-    audio.pant();
+    fireGoal = Math.min(1, missStreak / fireThreshold());
+    audio.ember(fireGoal);
+    if (slash.kind === "ult" && lastOfCombo) beginDeflate();
+    else if (missStreak >= fireThreshold()) ultPending = true;
   }
 }
 
-function showReaction(kind: "laugh" | "rage", big: boolean): void {
-  reaction = kind;
-  reactionT = 0;
-  if (kind === "laugh") {
-    const line = big ? "哈哈，这下跑不掉了！" : "哈哈，砍到了！";
-    say(line);
-    audio.laugh(big);
-  } else {
-    const line = big ? "站住！大招都躲开了？" : "又让你滑开了！";
-    say(line);
-    audio.rage();
-  }
+function beginHappy(big: boolean): void {
+  mood = "happy";
+  moodT = 0;
+  pauseChopLoops();
+  say(big ? "哈哈，这下跑不掉了！" : "哈哈，砍到了！");
+  audio.laugh(big);
+}
+
+function beginDeflate(): void {
+  mood = "deflate";
+  moodT = 0;
+  missStreak = 0;
+  ultPending = false;
+  fireGoal = 0;
+  comboLeft = 0;
+  pauseChopLoops();
+  say("……砍空了。");
+  audio.deflate();
+}
+
+function resumeChopping(): void {
+  mood = "chop";
+  moodT = 0;
+  if (screen === "play") startChopLoops();
 }
 
 function say(text: string): void {
@@ -826,9 +856,9 @@ function draw(): void {
   for (const slash of slashes) drawSlash(slash);
   ctx.restore();
   for (const chip of chips) drawChip(chip);
+  drawBoardFire();
   drawTofu();
   if (currentPercent() < 28) drawSteam();
-  drawReaction(w, h);
   if (hitFlash > 0) {
     ctx.fillStyle = `rgba(255, 236, 220, ${0.16 * hitFlash})`;
     ctx.fillRect(0, 0, w, h);
@@ -836,60 +866,163 @@ function draw(): void {
   ctx.restore();
 }
 
-function currentPose(): Pose {
-  if (slashes.some((slash) => slash.struck && slash.age < slash.telegraph + slash.strike + 0.18)) return "chop";
-  if (slashes.some((slash) => !slash.struck)) return "raise";
-  if (pantTimer > 0) return "pant";
-  return "idle";
+function activeLoop(): HTMLVideoElement {
+  return difficulty === "hard" ? dualLoop : chopLoop;
+}
+
+function startChopLoops(): void {
+  const video = activeLoop();
+  const other = video === chopLoop ? dualLoop : chopLoop;
+  other.pause();
+  video.playbackRate = chopRate();
+  void video.play().catch(() => undefined);
+}
+
+function pauseChopLoops(): void {
+  chopLoop.pause();
+  dualLoop.pause();
+}
+
+function chopRate(): number {
+  if (mood === "deflate") return 0.62;
+  return (difficulty === "hard" ? 1.05 : 0.92) + fire * 0.55;
+}
+
+function syncChopRate(): void {
+  if (mood !== "chop" || screen !== "play") return;
+  const video = activeLoop();
+  video.playbackRate = chopRate();
+  if (video.paused) void video.play().catch(() => undefined);
 }
 
 function drawXishi(): void {
-  const pose = currentPose();
   const hard = difficulty === "hard";
-  const sprite =
-    pose === "raise"
-      ? hard
-        ? images.dualRaise
-        : images.raise
-      : pose === "chop"
-        ? hard
-          ? images.dualChop
-          : images.chop
-        : pose === "pant"
-          ? images.pant
-          : hard
-            ? images.dualIdle
-            : images.idle;
-  const reference = hard ? images.dualIdle : images.idle;
-  if (!sprite.complete || sprite.naturalWidth === 0 || !reference.complete || reference.naturalHeight === 0) return;
   const stand = project(0, 1);
-  const scale = (stage.clientHeight * 0.33) / reference.naturalHeight;
-  const drawW = sprite.naturalWidth * scale;
-  const drawH = sprite.naturalHeight * scale;
-  const bob = Math.sin(elapsed * (pantTimer > 0 ? 10 : 3.2)) * (pantTimer > 0 ? 4 : 2);
+  const drawH = stage.clientHeight * 0.48;
+  let source: CanvasImageSource | null = null;
+  let srcW = 0;
+  let srcH = 0;
+  if (mood === "happy" && moodT > 0.28) {
+    const face = hard ? images.dualHappy : images.chopHappy;
+    if (face.complete && face.naturalWidth > 0) {
+      source = face;
+      srcW = face.naturalWidth;
+      srcH = face.naturalHeight;
+    }
+  } else if (mood === "deflate") {
+    const face = hard ? images.dualDeflate : images.chopDeflate;
+    if (face.complete && face.naturalWidth > 0) {
+      source = face;
+      srcW = face.naturalWidth;
+      srcH = face.naturalHeight;
+    }
+  }
+  if (!source) {
+    const video = activeLoop();
+    if (video.readyState >= 2 && video.videoWidth > 0) {
+      source = video;
+      srcW = video.videoWidth;
+      srcH = video.videoHeight;
+    } else {
+      const poster = hard ? images.dualPoster : images.chopPoster;
+      if (!poster.complete || poster.naturalWidth === 0) return;
+      source = poster;
+      srcW = poster.naturalWidth;
+      srcH = poster.naturalHeight;
+    }
+  }
+  const drawW = drawH * (srcW / srcH);
   const x = stand.x - drawW / 2;
-  const y = stand.y - drawH + 28 + bob;
+  const y = stand.y - drawH * 0.9;
   ctx.save();
-  ctx.fillStyle = "rgba(18, 8, 4, 0.32)";
   ctx.beginPath();
-  ctx.ellipse(stand.x, stand.y + 8, Math.max(28, drawW * 0.2), 9, 0, 0, Math.PI * 2);
-  ctx.fill();
+  ctx.rect(0, 0, stage.clientWidth, stand.y + 6);
+  ctx.clip();
+  drawActor(source, x, y, drawW, drawH, source instanceof HTMLVideoElement);
   ctx.restore();
-  ctx.drawImage(sprite, x, y, drawW, drawH);
 }
 
-function drawReaction(w: number, h: number): void {
-  if (!reaction || reactionT < 0.22) return;
-  const face = reaction === "laugh" ? images.laugh : images.rage;
-  if (!face.complete || face.naturalWidth === 0) return;
-  const grow = Math.min(1, (reactionT - 0.22) / 0.12);
-  const size = Math.min(w * 0.78, h * 0.34) * (0.86 + grow * 0.14);
-  const wobble = Math.sin(reactionT * 18) * 7 * grow;
-  const x = w / 2 - size / 2 + wobble;
-  const y = Math.max(88, h * 0.09);
+function drawActor(source: CanvasImageSource, x: number, y: number, w: number, h: number, keyed: boolean): void {
+  const dw = Math.max(1, Math.round(w));
+  const dh = Math.max(1, Math.round(h));
+  if (keyCanvas.width !== dw || keyCanvas.height !== dh) {
+    keyCanvas.width = dw;
+    keyCanvas.height = dh;
+  }
+  keyCtx.clearRect(0, 0, dw, dh);
+  keyCtx.drawImage(source, 0, 0, dw, dh);
+  const frame = keyCtx.getImageData(0, 0, dw, dh);
+  const data = frame.data;
+  const woodFrom = Math.floor(dh * 0.88);
+  const fadeFrom = Math.floor(dh * 0.86);
+  for (let i = 0; i < data.length; i += 4) {
+    const py = Math.floor(i / 4 / dw);
+    const r = data[i];
+    const g = data[i + 1];
+    const b = data[i + 2];
+    if (keyed && g > 70 && g > r + 16 && g > b + 16) {
+      const dist = g - Math.max(r, b);
+      data[i + 3] = dist > 36 ? 0 : Math.max(0, Math.round(255 * (1 - (dist - 16) / 20)));
+      data[i + 1] = Math.min(g, Math.max(r, b) + 8);
+    } else if (keyed && py > woodFrom && b < 110 && r < 170 && g < 140 && r + 8 >= g && !(r > 150 && g > 100 && b > 70)) {
+      data[i + 3] = 0;
+    }
+    if (py > fadeFrom) {
+      const fade = 1 - (py - fadeFrom) / Math.max(1, dh - fadeFrom);
+      data[i + 3] = Math.round(data[i + 3] * fade);
+    }
+  }
+  keyCtx.putImageData(frame, 0, 0);
+  ctx.drawImage(keyCanvas, x, y, w, h);
+}
+
+function drawBoardFire(): void {
+  if (fire < 0.02) return;
+  const heat = fire;
+  const glow = project(0, 0.62);
+  const radius = boardPixelWidth() * (0.22 + heat * 0.72);
+  const pulse = 0.9 + Math.sin(elapsed * (5 + heat * 7)) * 0.1;
   ctx.save();
-  ctx.globalAlpha = Math.min(1, reactionT / 0.08);
-  ctx.drawImage(face, x, y, size, size * (face.naturalHeight / face.naturalWidth));
+  path([project(-1, 0), project(1, 0), project(1, 1), project(-1, 1)]);
+  ctx.clip();
+  ctx.fillStyle = `rgba(120, 28, 8, ${0.04 + heat * 0.2})`;
+  ctx.fillRect(0, 0, stage.clientWidth, stage.clientHeight);
+  const bloom = ctx.createRadialGradient(glow.x, glow.y, 6, glow.x, glow.y, radius * pulse);
+  bloom.addColorStop(0, `rgba(255, 214, 96, ${0.16 + heat * 0.42})`);
+  bloom.addColorStop(0.42, `rgba(255, 96, 28, ${0.12 + heat * 0.36})`);
+  bloom.addColorStop(1, "rgba(70, 12, 4, 0)");
+  ctx.fillStyle = bloom;
+  ctx.fillRect(0, 0, stage.clientWidth, stage.clientHeight);
+  const tongues = 4 + Math.round(heat * 10);
+  ctx.shadowColor = `rgba(255, 110, 28, ${0.35 + heat * 0.45})`;
+  ctx.shadowBlur = 12 + heat * 22;
+  for (let i = 0; i < tongues; i += 1) {
+    const u = -0.7 + (i / Math.max(1, tongues - 1)) * 1.4;
+    const v = 0.34 + ((i * 13) % 9) * 0.055;
+    const base = project(u, v);
+    const flick = Math.sin(elapsed * (7 + i * 0.6) + i * 1.3) * 0.5 + 0.5;
+    const swell = 0.28 + heat * 0.95;
+    const height = (14 + heat * 118) * swell * (0.7 + flick * 0.45) * (0.55 + v * 0.6);
+    const width = (10 + heat * 28) * swell * (0.7 + flick * 0.35);
+    const flame = ctx.createRadialGradient(base.x, base.y - height * 0.35, 2, base.x, base.y - height * 0.2, Math.max(width, height * 0.55));
+    flame.addColorStop(0, `rgba(255, 236, 170, ${0.28 + heat * 0.4})`);
+    flame.addColorStop(0.38, `rgba(255, ${Math.round(120 + flick * 60)}, 36, ${0.22 + heat * 0.38})`);
+    flame.addColorStop(1, "rgba(180, 32, 8, 0)");
+    ctx.fillStyle = flame;
+    ctx.beginPath();
+    ctx.ellipse(base.x, base.y - height * 0.38, width * 0.72, height * 0.55, 0, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.shadowBlur = 0;
+  const sparks = Math.round(heat * 10);
+  for (let i = 0; i < sparks; i += 1) {
+    const rise = (elapsed * (28 + i * 6) + i * 17) % 70;
+    const spark = project(-0.5 + ((i * 29) % 100) / 100, 0.42 + ((i * 7) % 8) * 0.05);
+    ctx.fillStyle = `rgba(255, 210, 120, ${0.25 + heat * 0.45})`;
+    ctx.beginPath();
+    ctx.arc(spark.x, spark.y - rise * (0.4 + heat), 1.4 + heat * 1.6, 0, Math.PI * 2);
+    ctx.fill();
+  }
   ctx.restore();
 }
 
@@ -1225,6 +1358,21 @@ function loadImage(src: string): HTMLImageElement {
   return img;
 }
 
+function makeLoop(src: string): HTMLVideoElement {
+  const video = document.createElement("video");
+  video.src = src;
+  video.loop = true;
+  video.muted = true;
+  video.defaultMuted = true;
+  video.playsInline = true;
+  video.preload = "auto";
+  video.setAttribute("playsinline", "true");
+  video.setAttribute("muted", "");
+  video.style.display = "none";
+  document.body.appendChild(video);
+  return video;
+}
+
 function must<T extends HTMLElement = HTMLElement>(selector: string): T {
   const el = document.querySelector<T>(selector);
   if (!el) throw new Error(selector);
@@ -1250,7 +1398,10 @@ if (params.get("debug") === "1") {
     percent: currentPercent(),
     distance,
     jump: jumpHeight(),
-    reaction,
+    mood,
+    fire: Number(fire.toFixed(3)),
+    missStreak,
+    ultPending,
     lines: slashes
       .filter((slash) => !slash.resolved)
       .flatMap((slash) => slash.lines.map((line) => ({ ...line, kind: slash.kind }))),

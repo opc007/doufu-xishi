@@ -187,6 +187,10 @@ const keyCanvas = document.createElement("canvas");
 const keyContext = keyCanvas.getContext("2d", { willReadFrequently: true });
 if (!keyContext) throw new Error("key canvas");
 const keyCtx: CanvasRenderingContext2D = keyContext;
+const sampleCanvas = document.createElement("canvas");
+sampleCanvas.width = 48;
+sampleCanvas.height = 64;
+const sampleContext = sampleCanvas.getContext("2d", { willReadFrequently: true });
 
 const params = new URLSearchParams(location.search);
 const fast = params.get("fast") === "1";
@@ -406,7 +410,11 @@ function frame(ts: number): void {
   }
   if (screen === "play") update(dt);
   if (screen === "finale") updateFinale(dt);
-  draw();
+  try {
+    draw();
+  } catch {
+    // Keep the loop alive so a bad character frame cannot leave only the table.
+  }
   requestAnimationFrame(frame);
 }
 
@@ -919,7 +927,7 @@ function drawXishi(): void {
   }
   if (!source) {
     const video = activeLoop();
-    if (video.readyState >= 2 && video.videoWidth > 0) {
+    if (video.readyState >= 2 && video.videoWidth > 0 && sourceHasPicture(video)) {
       source = video;
       srcW = video.videoWidth;
       srcH = video.videoHeight;
@@ -942,6 +950,22 @@ function drawXishi(): void {
   ctx.restore();
 }
 
+function sourceHasPicture(source: CanvasImageSource): boolean {
+  if (!sampleContext) return true;
+  try {
+    sampleContext.clearRect(0, 0, sampleCanvas.width, sampleCanvas.height);
+    sampleContext.drawImage(source, 0, 0, sampleCanvas.width, sampleCanvas.height);
+    const data = sampleContext.getImageData(0, 0, sampleCanvas.width, sampleCanvas.height).data;
+    let visible = 0;
+    for (let i = 0; i < data.length; i += 16) {
+      if (data[i + 3] > 20 && data[i] + data[i + 1] + data[i + 2] > 40) visible += 1;
+    }
+    return visible > 12;
+  } catch {
+    return false;
+  }
+}
+
 function drawActor(source: CanvasImageSource, x: number, y: number, w: number, h: number, keyed: boolean): void {
   const dw = Math.max(1, Math.round(w));
   const dh = Math.max(1, Math.round(h));
@@ -949,31 +973,48 @@ function drawActor(source: CanvasImageSource, x: number, y: number, w: number, h
     keyCanvas.width = dw;
     keyCanvas.height = dh;
   }
-  keyCtx.clearRect(0, 0, dw, dh);
-  keyCtx.drawImage(source, 0, 0, dw, dh);
-  const frame = keyCtx.getImageData(0, 0, dw, dh);
-  const data = frame.data;
-  const woodFrom = Math.floor(dh * 0.88);
-  const fadeFrom = Math.floor(dh * 0.86);
-  for (let i = 0; i < data.length; i += 4) {
-    const py = Math.floor(i / 4 / dw);
-    const r = data[i];
-    const g = data[i + 1];
-    const b = data[i + 2];
-    if (keyed && g > 70 && g > r + 16 && g > b + 16) {
-      const dist = g - Math.max(r, b);
-      data[i + 3] = dist > 36 ? 0 : Math.max(0, Math.round(255 * (1 - (dist - 16) / 20)));
-      data[i + 1] = Math.min(g, Math.max(r, b) + 8);
-    } else if (keyed && py > woodFrom && b < 110 && r < 170 && g < 140 && r + 8 >= g && !(r > 150 && g > 100 && b > 70)) {
-      data[i + 3] = 0;
+  try {
+    keyCtx.clearRect(0, 0, dw, dh);
+    keyCtx.drawImage(source, 0, 0, dw, dh);
+    const frame = keyCtx.getImageData(0, 0, dw, dh);
+    const data = frame.data;
+    const woodFrom = Math.floor(dh * 0.88);
+    const fadeFrom = Math.floor(dh * 0.86);
+    let opaque = 0;
+    for (let i = 0; i < data.length; i += 4) {
+      const py = Math.floor(i / 4 / dw);
+      const r = data[i];
+      const g = data[i + 1];
+      const b = data[i + 2];
+      if (keyed && g > 70 && g > r + 16 && g > b + 16) {
+        const dist = g - Math.max(r, b);
+        data[i + 3] = dist > 36 ? 0 : Math.max(0, Math.round(255 * (1 - (dist - 16) / 20)));
+        data[i + 1] = Math.min(g, Math.max(r, b) + 8);
+      } else if (keyed && py > woodFrom && b < 110 && r < 170 && g < 140 && r + 8 >= g && !(r > 150 && g > 100 && b > 70)) {
+        data[i + 3] = 0;
+      }
+      if (py > fadeFrom) {
+        const fade = 1 - (py - fadeFrom) / Math.max(1, dh - fadeFrom);
+        data[i + 3] = Math.round(data[i + 3] * fade);
+      }
+      if (data[i + 3] > 24) opaque += 1;
     }
-    if (py > fadeFrom) {
-      const fade = 1 - (py - fadeFrom) / Math.max(1, dh - fadeFrom);
-      data[i + 3] = Math.round(data[i + 3] * fade);
+    if (opaque < 80) {
+      drawPosterFallback(x, y, w, h);
+      return;
     }
+    keyCtx.putImageData(frame, 0, 0);
+    ctx.drawImage(keyCanvas, x, y, w, h);
+  } catch {
+    if (source instanceof HTMLVideoElement) drawPosterFallback(x, y, w, h);
+    else ctx.drawImage(source, x, y, w, h);
   }
-  keyCtx.putImageData(frame, 0, 0);
-  ctx.drawImage(keyCanvas, x, y, w, h);
+}
+
+function drawPosterFallback(x: number, y: number, w: number, h: number): void {
+  const poster = difficulty === "hard" ? images.dualPoster : images.chopPoster;
+  if (!poster.complete || poster.naturalWidth === 0) return;
+  ctx.drawImage(poster, x, y, w, h);
 }
 
 function drawBoardFire(): void {
@@ -1354,12 +1395,15 @@ function buzz(ms: number): void {
 
 function loadImage(src: string): HTMLImageElement {
   const img = new Image();
+  img.crossOrigin = "anonymous";
   img.src = src;
   return img;
 }
 
 function makeLoop(src: string): HTMLVideoElement {
   const video = document.createElement("video");
+  video.className = "chop-loop";
+  video.crossOrigin = "anonymous";
   video.src = src;
   video.loop = true;
   video.muted = true;
@@ -1367,9 +1411,10 @@ function makeLoop(src: string): HTMLVideoElement {
   video.playsInline = true;
   video.preload = "auto";
   video.setAttribute("playsinline", "true");
+  video.setAttribute("webkit-playsinline", "true");
+  video.setAttribute("x5-playsinline", "true");
   video.setAttribute("muted", "");
-  video.style.display = "none";
-  document.body.appendChild(video);
+  stage.appendChild(video);
   return video;
 }
 

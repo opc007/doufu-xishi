@@ -51,6 +51,16 @@ body {
   display: block;
 }
 
+.chop-loop {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  width: 2px;
+  height: 2px;
+  opacity: 0.02;
+  pointer-events: none;
+}
+
 .hud,
 .screen {
   position: absolute;

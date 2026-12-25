@@ -274,12 +274,12 @@ const images = {
   rub: loadImage("/art/end-rub.jpg"),
   hearts: loadImage("/art/end-hearts.jpg"),
   kiss: loadImage("/art/end-kiss.jpg"),
-  chopHappy: loadImage("/art/chop-happy.webp"),
-  chopDeflate: loadImage("/art/chop-deflate.webp"),
-  chopPoster: loadImage("/art/chop-poster.webp"),
-  dualHappy: loadImage("/art/dual-happy.webp"),
-  dualDeflate: loadImage("/art/dual-deflate.webp"),
-  dualPoster: loadImage("/art/dual-poster.webp"),
+  chopHappy: loadImage("/art/chop-happy.webp", "/art/chop-happy.png"),
+  chopDeflate: loadImage("/art/chop-deflate.webp", "/art/chop-deflate.png"),
+  chopPoster: loadImage("/art/chop-poster.webp", "/art/chop-poster.png"),
+  dualHappy: loadImage("/art/dual-happy.webp", "/art/dual-happy.png"),
+  dualDeflate: loadImage("/art/dual-deflate.webp", "/art/dual-deflate.png"),
+  dualPoster: loadImage("/art/dual-poster.webp", "/art/dual-poster.png"),
 };
 
 const chopLoop = makeLoop("/art/chop-loop.mp4");
@@ -1399,6 +1399,7 @@ function draw(): void {
   }
 
   drawAmbientMotes(w, h, 0.48 + fire * 0.4);
+  drawPlayBackdrop();
   drawXishi();
   drawBoardEdgeShadow();
 
@@ -1433,6 +1434,17 @@ function draw(): void {
     ctx.fillRect(0, 0, w, h);
   }
   ctx.restore();
+}
+
+function drawPlayBackdrop(): void {
+  const img = images.play;
+  if (!img.complete || img.naturalWidth === 0) return;
+  const viewW = stage.clientWidth;
+  const viewH = stage.clientHeight;
+  const scale = Math.max(viewW / img.naturalWidth, viewH / img.naturalHeight);
+  const drawW = img.naturalWidth * scale;
+  const drawH = img.naturalHeight * scale;
+  ctx.drawImage(img, (viewW - drawW) / 2, (viewH - drawH) / 2, drawW, drawH);
 }
 
 function drawAmbientMotes(w: number, h: number, strength: number): void {
@@ -1621,42 +1633,33 @@ function syncChopRate(): void {
   if (video.paused) void video.play().catch(() => undefined);
 }
 
-function drawXishi(): void {
+function readyImage(image: HTMLImageElement): boolean {
+  return image.complete && image.naturalWidth > 0;
+}
+
+function actorStill(): HTMLImageElement | null {
   const hard = difficulty === "hard";
-  const stand = project(0, 1);
-  const drawH = stage.clientHeight * 0.5;
-  let source: CanvasImageSource | null = null;
-  let srcW = 0;
-  let srcH = 0;
   if (mood === "happy" && moodT > 0.25) {
     const face = hard ? images.dualHappy : images.chopHappy;
-    if (face.complete && face.naturalWidth > 0) {
-      source = face;
-      srcW = face.naturalWidth;
-      srcH = face.naturalHeight;
-    }
+    if (readyImage(face)) return face;
   } else if (mood === "deflate") {
     const face = hard ? images.dualDeflate : images.chopDeflate;
-    if (face.complete && face.naturalWidth > 0) {
-      source = face;
-      srcW = face.naturalWidth;
-      srcH = face.naturalHeight;
-    }
+    if (readyImage(face)) return face;
   }
-  if (!source) {
-    const video = activeLoop();
-    if (video.readyState >= 2 && video.videoWidth > 0 && sourceHasPicture(video)) {
-      source = video;
-      srcW = video.videoWidth;
-      srcH = video.videoHeight;
-    } else {
-      const poster = hard ? images.dualPoster : images.chopPoster;
-      if (!poster.complete || poster.naturalWidth === 0) return;
-      source = poster;
-      srcW = poster.naturalWidth;
-      srcH = poster.naturalHeight;
-    }
-  }
+  const poster = hard ? images.dualPoster : images.chopPoster;
+  return readyImage(poster) ? poster : null;
+}
+
+function drawXishi(): void {
+  const stand = project(0, 1);
+  const drawH = stage.clientHeight * 0.5;
+  const still = actorStill();
+  const video = activeLoop();
+  const videoReady =
+    mood === "chop" && video.readyState >= 2 && video.videoWidth > 0 && videoHasActor(video);
+  const srcW = videoReady ? video.videoWidth : (still?.naturalWidth ?? 0);
+  const srcH = videoReady ? video.videoHeight : (still?.naturalHeight ?? 0);
+  if (srcW <= 0 || srcH <= 0) return;
   const drawW = drawH * (srcW / srcH);
   // Anchor slightly lower behind the board edge to eliminate any gap/seam above the table.
   const bob = mood === "chop" ? Math.sin(elapsed * (difficulty === "hard" ? 7.2 : 6.1)) * 2.4 : 0;
@@ -1666,27 +1669,37 @@ function drawXishi(): void {
   ctx.beginPath();
   ctx.rect(0, 0, stage.clientWidth, stand.y + 4);
   ctx.clip();
-  drawActor(source, x, y, drawW, drawH, source instanceof HTMLVideoElement);
+  // Still art is already cut out. Draw it directly so a video read failure cannot hide 西施.
+  if (still) drawStill(still, x, y, drawW, drawH);
+  if (videoReady) drawKeyedVideo(video, x, y, drawW, drawH);
   ctx.restore();
 }
 
-function sourceHasPicture(source: CanvasImageSource): boolean {
+function videoHasActor(source: HTMLVideoElement): boolean {
   if (!sampleContext) return true;
   try {
     sampleContext.clearRect(0, 0, sampleCanvas.width, sampleCanvas.height);
     sampleContext.drawImage(source, 0, 0, sampleCanvas.width, sampleCanvas.height);
     const data = sampleContext.getImageData(0, 0, sampleCanvas.width, sampleCanvas.height).data;
-    let visible = 0;
+    let actor = 0;
     for (let i = 0; i < data.length; i += 16) {
-      if (data[i + 3] > 20 && data[i] + data[i + 1] + data[i + 2] > 40) visible += 1;
+      const r = data[i];
+      const g = data[i + 1];
+      const b = data[i + 2];
+      const greenScreen = g > 80 && g > r + 24 && g > b + 24;
+      if (data[i + 3] > 20 && !greenScreen && r + g + b > 40) actor += 1;
     }
-    return visible > 12;
+    return actor > 8;
   } catch {
     return false;
   }
 }
 
-function drawActor(source: CanvasImageSource, x: number, y: number, w: number, h: number, keyed: boolean): void {
+function drawStill(image: HTMLImageElement, x: number, y: number, w: number, h: number): void {
+  ctx.drawImage(image, x, y, w, h);
+}
+
+function drawKeyedVideo(source: HTMLVideoElement, x: number, y: number, w: number, h: number): void {
   const dw = Math.max(1, Math.round(w));
   const dh = Math.max(1, Math.round(h));
   if (keyCanvas.width !== dw || keyCanvas.height !== dh) {
@@ -1707,15 +1720,14 @@ function drawActor(source: CanvasImageSource, x: number, y: number, w: number, h
       const g = data[i + 1];
       const b = data[i + 2];
       const maxRB = Math.max(r, b);
-      if (keyed && g > 64 && g > maxRB + 12) {
+      if (g > 64 && g > maxRB + 12) {
         const dist = g - maxRB;
         data[i + 3] = dist > 32 ? 0 : Math.max(0, Math.round(255 * (1 - (dist - 12) / 20)));
         data[i + 1] = Math.min(g, maxRB + 4);
-      } else if (keyed && g > maxRB + 6 && g > 50) {
-        // Gentle green edge despill
+      } else if (g > maxRB + 6 && g > 50) {
         data[i + 1] = Math.min(g, maxRB + 3);
       }
-      if (keyed && py > woodFrom && b < 110 && r < 170 && g < 140 && r + 8 >= g && !(r > 150 && g > 100 && b > 70)) {
+      if (py > woodFrom && b < 110 && r < 170 && g < 140 && r + 8 >= g && !(r > 150 && g > 100 && b > 70)) {
         data[i + 3] = 0;
       }
       if (py > fadeFrom) {
@@ -1724,22 +1736,12 @@ function drawActor(source: CanvasImageSource, x: number, y: number, w: number, h
       }
       if (data[i + 3] > 24) opaque += 1;
     }
-    if (opaque < 80) {
-      drawPosterFallback(x, y, w, h);
-      return;
-    }
+    if (opaque < 80) return;
     keyCtx.putImageData(frame, 0, 0);
     ctx.drawImage(keyCanvas, x, y, w, h);
   } catch {
-    if (source instanceof HTMLVideoElement) drawPosterFallback(x, y, w, h);
-    else ctx.drawImage(source, x, y, w, h);
+    // The still underneath stays visible when this browser cannot read the video frame.
   }
-}
-
-function drawPosterFallback(x: number, y: number, w: number, h: number): void {
-  const poster = difficulty === "hard" ? images.dualPoster : images.chopPoster;
-  if (!poster.complete || poster.naturalWidth === 0) return;
-  ctx.drawImage(poster, x, y, w, h);
 }
 
 function drawBlast(): void {
@@ -2410,15 +2412,20 @@ function buzz(ms: number): void {
   if (navigator.vibrate) navigator.vibrate(ms);
 }
 
-function loadImage(src: string, retries = 2): HTMLImageElement {
+function loadImage(src: string, fallback?: string, retries = 2): HTMLImageElement {
   const img = new Image();
-  img.crossOrigin = "anonymous";
   let left = retries;
+  let usedFallback = false;
   img.addEventListener("error", () => {
+    if (!usedFallback && fallback) {
+      usedFallback = true;
+      img.src = fallback;
+      return;
+    }
     if (left <= 0) return;
     left -= 1;
     window.setTimeout(() => {
-      img.src = `${src}?retry=${retries - left}`;
+      img.src = `${usedFallback && fallback ? fallback : src}?retry=${retries - left}`;
     }, 600);
   });
   img.src = src;
@@ -2428,7 +2435,6 @@ function loadImage(src: string, retries = 2): HTMLImageElement {
 function makeLoop(src: string): HTMLVideoElement {
   const video = document.createElement("video");
   video.className = "chop-loop";
-  video.crossOrigin = "anonymous";
   video.src = src;
   video.loop = true;
   video.muted = true;

@@ -325,6 +325,73 @@ button.secondary:active {
   animation: btnAlert 0.38s ease-in-out infinite alternate;
 }
 
+.jump-btn.pressed,
+.jump-btn.hop {
+  transform: scale(0.9);
+  filter: brightness(1.18);
+}
+
+.jump-btn.saved {
+  box-shadow: 0 0 0 8px rgba(255, 220, 140, 0.55), 0 0 32px rgba(255, 196, 84, 0.9);
+  transform: scale(1.08);
+}
+
+.sens {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 8px;
+  color: #ebd5b3;
+  font-size: 14px;
+}
+
+.sens button {
+  pointer-events: auto;
+  border: 1px solid rgba(255, 226, 186, 0.22);
+  background: rgba(255, 240, 218, 0.1);
+  color: #f6efe4;
+  border-radius: 999px;
+  min-width: 52px;
+  min-height: 34px;
+  font: inherit;
+}
+
+.sens button.on {
+  background: rgba(209, 83, 55, 0.88);
+  border-color: rgba(255, 224, 182, 0.4);
+}
+
+.achieve-line,
+.achieve-toast {
+  color: #ffe2b0;
+}
+
+.achieve-line {
+  margin: 10px auto 0;
+  max-width: 320px;
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.achieve-toast {
+  position: absolute;
+  left: 50%;
+  top: calc(168px + env(safe-area-inset-top));
+  transform: translateX(-50%);
+  padding: 8px 14px;
+  border-radius: 999px;
+  background: rgba(24, 12, 8, 0.88);
+  border: 1px solid rgba(255, 214, 150, 0.4);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 160ms ease;
+  white-space: nowrap;
+}
+
+.achieve-toast.show {
+  opacity: 1;
+}
+
 @keyframes btnAlert {
   from {
     transform: scale(1);
@@ -378,6 +445,11 @@ button.secondary:active {
   line-height: 1.65;
   color: #f3e4cd;
   text-shadow: 0 2px 10px rgba(0, 0, 0, 0.65);
+}
+
+#fail-copy,
+#win-copy {
+  white-space: pre-line;
 }
 
 .actions {

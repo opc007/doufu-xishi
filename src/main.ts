@@ -1,4 +1,5 @@
 import "./style.css";
+import QRCode from "qrcode";
 import { WorkshopAudio } from "./audio";
 import {
   bounds,
@@ -11,6 +12,18 @@ import {
   type Line,
   type Point,
 } from "./geometry";
+import {
+  ACHIEVEMENTS,
+  PLAY_URL,
+  SENSITIVITY,
+  challengeCopy,
+  hardBladePair,
+  jumpClearsSlash,
+  newlyEarned,
+  swipeStep,
+  type AchievementId,
+  type Sensitivity,
+} from "./rules";
 
 type Screen = "title" | "play" | "pause" | "finale" | "fail" | "win";
 type Difficulty = "easy" | "hard";
@@ -32,6 +45,9 @@ type Slash = {
   jumped: boolean;
   comboIndex: number;
   comboTotal: number;
+  hold: number;
+  paired: boolean;
+  followUp: boolean;
 };
 
 type Chip = {
@@ -145,8 +161,9 @@ app.innerHTML = `
         <div class="banner" id="banner"></div>
         <div class="speech" id="speech"></div>
         <div class="jump-cue" id="jump-cue">跳！</div>
-        <div class="hint" id="hint">左右滑动躲开菜刀 · 上滑或点「跳」起跳<br>砍空案板会起火，火旺了她会放大招</div>
+        <div class="hint" id="hint">左右滑动躲开菜刀 · 上滑或点「跳」起跳<br>难的时候第二刀会晚半拍，先看清再躲<br>砍空案板会起火，火旺了她会放大招</div>
         <button class="jump-btn" id="jump" type="button">跳</button>
+        <div class="achieve-toast" id="achieve-toast"></div>
       </div>
       <button class="icon-btn mute-float" id="mute-title" type="button">声音</button>
       <section class="screen title-screen show" id="title">
@@ -156,8 +173,15 @@ app.innerHTML = `
         </div>
         <div class="actions">
           <p class="best" id="best-title">本机最好成绩：还没有</p>
+          <p class="best" id="achieve-title">成就 0/5</p>
+          <div class="sens" id="sens">
+            <span>滑动</span>
+            <button type="button" data-sens="slow">慢</button>
+            <button type="button" data-sens="normal">标准</button>
+            <button type="button" data-sens="fast">快</button>
+          </div>
           <button class="primary diff" id="start-easy" type="button">简单<small>她出刀慢，只用一把刀</small></button>
-          <button class="secondary diff" id="start-hard" type="button">难<small>她双手双刀，还会突然出大招</small></button>
+          <button class="secondary diff" id="start-hard" type="button">难<small>两把刀错开砍，刀缝里还能躲开</small></button>
         </div>
       </section>
       <section class="screen" id="pause">
@@ -174,10 +198,11 @@ app.innerHTML = `
           <h2>成了豆腐汤</h2>
           <p class="percent-big" id="fail-percent">0%</p>
           <p id="fail-copy"></p>
+          <p class="achieve-line" id="fail-achieve"></p>
         </div>
         <div class="actions">
           <button class="primary" id="retry-fail" type="button">再来一局</button>
-          <button class="secondary" id="share-fail" type="button">保存成绩图</button>
+          <button class="secondary" id="share-fail" type="button">分享成绩</button>
         </div>
       </section>
       <section class="screen" id="win">
@@ -185,10 +210,11 @@ app.innerHTML = `
           <h2 id="grade">上桌了</h2>
           <p class="percent-big" id="win-percent">100%</p>
           <p id="win-copy"></p>
+          <p class="achieve-line" id="win-achieve"></p>
         </div>
         <div class="actions">
           <button class="primary" id="retry-win" type="button">再来一局</button>
-          <button class="secondary" id="share-win" type="button">保存成绩图</button>
+          <button class="secondary" id="share-win" type="button">分享成绩</button>
         </div>
       </section>
     </div>
@@ -218,6 +244,8 @@ const hintEl = must("#hint");
 const muteBtn = must<HTMLButtonElement>("#mute");
 const muteTitleBtn = must<HTMLButtonElement>("#mute-title");
 const jumpBtn = must<HTMLButtonElement>("#jump");
+const achieveToast = must("#achieve-toast");
+const sensBox = must("#sens");
 
 const audio = new WorkshopAudio();
 const images = {
@@ -285,6 +313,11 @@ let hitFlash = 0;
 let hitStop = 0;
 let dodgeStreak = 0;
 let bestDodge = 0;
+let grazeStreak = 0;
+let bestGraze = 0;
+let ultDodges = 0;
+let sensitivity: Sensitivity = readSensitivity();
+let cancelFollowUp = false;
 let squash = 0;
 let jiggleVel = 0;
 let tilt = 0;
@@ -316,6 +349,8 @@ let finaleSaid = 0;
 stage.style.backgroundImage = "url(/art/title.jpg)";
 hud.classList.add("hidden");
 refreshBest();
+refreshAchievements();
+syncSensitivityButtons();
 resize();
 window.addEventListener("resize", resize);
 requestAnimationFrame(frame);
@@ -341,9 +376,24 @@ must("#share-win").addEventListener("click", () => {
 });
 muteBtn.addEventListener("click", toggleMute);
 muteTitleBtn.addEventListener("click", toggleMute);
+isolateHudButton(muteBtn);
+isolateHudButton(muteTitleBtn);
+isolateHudButton(jumpBtn);
 jumpBtn.addEventListener("pointerdown", (event) => {
   event.stopPropagation();
+  jumpBtn.classList.add("pressed");
   tryJump();
+});
+jumpBtn.addEventListener("pointerup", () => jumpBtn.classList.remove("pressed"));
+jumpBtn.addEventListener("pointercancel", () => jumpBtn.classList.remove("pressed"));
+sensBox.addEventListener("click", (event) => {
+  const button = (event.target as HTMLElement).closest("button");
+  const next = button?.dataset.sens;
+  if (next === "slow" || next === "normal" || next === "fast") {
+    sensitivity = next;
+    localStorage.setItem("doufu-xishi-sens", next);
+    syncSensitivityButtons();
+  }
 });
 
 stage.addEventListener("pointerdown", (event) => {
@@ -361,7 +411,7 @@ stage.addEventListener("pointerdown", (event) => {
 stage.addEventListener("pointermove", (event) => {
   if (screen !== "play" || pointerId !== event.pointerId) return;
   const boardWidth = boardPixelWidth();
-  const du = ((event.clientX - lastPointerX) / Math.max(80, boardWidth)) * 2.1;
+  const du = swipeStep(event.clientX - lastPointerX, boardWidth, SENSITIVITY[sensitivity]);
   lastPointerX = event.clientX;
   nudge(du);
 });
@@ -419,6 +469,10 @@ function resetRun(): void {
   hitStop = 0;
   dodgeStreak = 0;
   bestDodge = 0;
+  grazeStreak = 0;
+  bestGraze = 0;
+  ultDodges = readUltDodges();
+  cancelFollowUp = false;
   squash = 0;
   jiggleVel = 0;
   tilt = 0;
@@ -610,7 +664,12 @@ function update(dt: number): void {
     spawnAt = elapsed + phases()[phaseIndex].interval * pace * (fast ? 0.78 : 1);
   }
 
+  cancelFollowUp = false;
   for (const slash of slashes) {
+    if (slash.hold > 0) {
+      slash.hold = Math.max(0, slash.hold - dt);
+      continue;
+    }
     slash.age += dt;
     if (!slash.warned && slash.age > 0.02) {
       slash.warned = true;
@@ -628,7 +687,8 @@ function update(dt: number): void {
     }
     if (!slash.resolved && slash.age >= slash.telegraph + slash.strike) resolveSlash(slash);
   }
-  slashes = slashes.filter((slash) => slash.age < slash.telegraph + slash.strike + slash.react);
+  if (cancelFollowUp) slashes = slashes.filter((slash) => !(slash.followUp && !slash.resolved));
+  slashes = slashes.filter((slash) => slash.hold > 0 || slash.age < slash.telegraph + slash.strike + slash.react);
 
   const showJumpCue = slashes.some(
     (slash) => slash.kind !== "normal" && !slash.resolved && slash.telegraph - slash.age < 0.58,
@@ -713,6 +773,7 @@ function spawnSlash(kind: SlashKind, comboMark: number): void {
   const comboTotal = kind === "combo" ? (difficulty === "hard" ? 4 : 3) : 1;
   const comboIndex = kind === "combo" ? comboTotal - comboMark + 1 : 1;
   if (kind === "combo") comboLeft = comboMark - 1;
+  const paired = difficulty === "hard" && kind === "normal";
   slashes.push({
     kind,
     lines,
@@ -728,14 +789,36 @@ function spawnSlash(kind: SlashKind, comboMark: number): void {
     jumped: false,
     comboIndex,
     comboTotal,
+    hold: 0,
+    paired,
+    followUp: false,
+  });
+  if (!paired) return;
+  const [, second] = hardBladePair(pos.x, Math.max(0.05, extentX()), false);
+  slashes.push({
+    kind: "normal",
+    lines: [verticalLine(second)],
+    telegraph: Math.max(0.52, telegraph - 0.08),
+    strike: 0.18,
+    react: 0.42,
+    age: 0,
+    warned: false,
+    struck: false,
+    resolved: false,
+    hit: false,
+    grazed: false,
+    jumped: false,
+    comboIndex: 1,
+    comboTotal: 1,
+    hold: 0.36,
+    paired: true,
+    followUp: true,
   });
 }
 
 function buildLines(kind: SlashKind): Line[] {
-  const half = Math.max(0.05, extentX());
   const through = clamp(pos.x, -0.84, 0.84);
-  const dual = difficulty === "hard";
-  if (!dual) {
+  if (difficulty !== "hard" || kind === "normal") {
     const phase = phases()[phaseIndex];
     if (kind === "ult") return [verticalLine(through)];
     return [
@@ -744,11 +827,8 @@ function buildLines(kind: SlashKind): Line[] {
         : verticalLine(through),
     ];
   }
-  const blockSide = through >= 0 ? -1 : 1;
-  let second = through + blockSide * (half * 2 + (kind === "ult" ? 0.34 : 0.28));
-  if (second < -0.92 || second > 0.92) second = through - blockSide * (half * 2 + 0.28);
-  second = clamp(second, -0.92, 0.92);
-  return [verticalLine(through), verticalLine(second)];
+  const [first, second] = hardBladePair(through, Math.max(0.05, extentX()), kind === "ult");
+  return [verticalLine(first), verticalLine(second)];
 }
 
 function verticalLine(u: number): Line {
@@ -764,8 +844,8 @@ function diagonalLine(u: number, slope: number): Line {
 
 function resolveSlash(slash: Slash): void {
   slash.resolved = true;
-  const airborne = jumpHeight() > 0.3;
-  const jumpSafe = slash.kind !== "normal" && airborne;
+  const airborne = jumpHeight();
+  const jumpSafe = jumpClearsSlash(slash.kind, airborne);
   const tofuPt = project(pos.x, pos.y);
   const lift = jumpHeight() * stage.clientHeight * 0.17;
 
@@ -776,11 +856,19 @@ function resolveSlash(slash: Slash): void {
     slash.jumped = true;
     dodgeStreak += 1;
     bestDodge = Math.max(bestDodge, dodgeStreak);
+    grazeStreak = 0;
+    if (slash.kind === "ult") {
+      ultDodges += 1;
+      localStorage.setItem("doufu-xishi-ult-dodges", String(ultDodges));
+    }
     audio.perfectJump();
-    spawnRing(tofuPt.x, tofuPt.y - lift, 96, "#ffd884", 4);
-    spawnBurst(tofuPt.x, tofuPt.y - lift, 14, "#ffe39c", 180, 120, true);
-    spawnFloat(slash.kind === "ult" ? "完美跳避！" : "身法绝了！", tofuPt.x, tofuPt.y - lift - 36, "#ffe49e", 22);
-    buzz(14);
+    jumpBtn.classList.add("saved");
+    window.setTimeout(() => jumpBtn.classList.remove("saved"), 420);
+    spawnRing(tofuPt.x, tofuPt.y - lift, 128, "#ffd884", 5);
+    spawnBurst(tofuPt.x, tofuPt.y - lift, 18, "#ffe39c", 200, 120, true);
+    spawnFloat(slash.kind === "ult" ? "完美跳避！" : "身法绝了！", tofuPt.x, tofuPt.y - lift - 36, "#ffe49e", 24);
+    buzz(18);
+    noteProgress();
   } else {
     let hit = false;
     let grazed = false;
@@ -817,6 +905,8 @@ function resolveSlash(slash: Slash): void {
 
     if (hit) {
       dodgeStreak = 0;
+      grazeStreak = 0;
+      if (slash.paired && !slash.followUp) cancelFollowUp = true;
       spawnBurst(tofuPt.x, tofuPt.y - lift, 18, "#fff8eb", 220, 320, false);
       spawnRing(tofuPt.x, tofuPt.y - lift, 80, "#ff7854", 3.5);
       if (totalLostPct >= 1) {
@@ -826,7 +916,10 @@ function resolveSlash(slash: Slash): void {
     } else if (grazed) {
       dodgeStreak += 1;
       bestDodge = Math.max(bestDodge, dodgeStreak);
+      grazeStreak += 1;
+      bestGraze = Math.max(bestGraze, grazeStreak);
       audio.graze(dodgeStreak);
+      noteProgress();
       spawnBurst(tofuPt.x, tofuPt.y - lift, 12, "#ffd97d", 170, 90, true);
       spawnRing(tofuPt.x, tofuPt.y - lift, 64, "#ffe296", 2.5);
       spawnFloat(
@@ -840,6 +933,8 @@ function resolveSlash(slash: Slash): void {
     } else {
       dodgeStreak += 1;
       bestDodge = Math.max(bestDodge, dodgeStreak);
+      grazeStreak = 0;
+      noteProgress();
       if (dodgeStreak >= 3) {
         spawnFloat(`连躲 ×${dodgeStreak}`, tofuPt.x, tofuPt.y - lift - 28, "#f7e0b5", 17);
       }
@@ -853,6 +948,8 @@ function resolveSlash(slash: Slash): void {
     ultPending = false;
     fireGoal = 0;
     if (lastOfCombo) beginHappy(slash.kind === "ult");
+  } else if (slash.paired && !slash.followUp) {
+    // The delayed second knife decides whether this hard-mode swing missed.
   } else {
     missStreak += 1;
     fireGoal = Math.min(1, missStreak / fireThreshold());
@@ -970,9 +1067,13 @@ function tryJump(): void {
   squash = 0.3;
   jiggleVel = 0;
   hintEl.classList.add("hidden");
+  jumpBtn.classList.add("hop");
+  window.setTimeout(() => jumpBtn.classList.remove("hop"), 280);
   audio.jump();
   const pt = project(pos.x, pos.y);
-  spawnBurst(pt.x, pt.y + 4, 6, "#f7e5c6", 75, 160, false);
+  spawnBurst(pt.x, pt.y + 4, 10, "#f7e5c6", 90, 160, false);
+  spawnRing(pt.x, pt.y, 54, "#ffe7b0", 3);
+  spawnFloat("跳！", pt.x, pt.y - 28, "#fff1cf", 20);
 }
 
 function jumpHeight(): number {
@@ -1031,6 +1132,7 @@ function updateFinale(dt: number): void {
 function finish(won: boolean): void {
   resultPercent = currentPercent() || resultPercent;
   if (!won) resultDistance = distance;
+  const unlocked = awardAchievements(won);
   const key = bestKey();
   if (won) {
     const best = Number(localStorage.getItem(key) || "0");
@@ -1039,13 +1141,15 @@ function finish(won: boolean): void {
     must("#win-percent").textContent = `${resultPercent.toFixed(1)}%`;
     must("#grade").textContent = gradeFor(resultPercent);
     must("#win-copy").textContent =
-      `${difficulty === "hard" ? "难" : "简单"} · 最高连躲 ${bestDodge} 次 · 最好 ${bestText()}`;
+      `${difficulty === "hard" ? "难" : "简单"} · 最高连躲 ${bestDodge} 次\n最好 ${bestText()}`;
+    must("#win-achieve").textContent = achievementLine(unlocked);
     audio.win();
     setScreen("win");
   } else {
     must("#fail-percent").textContent = `${resultPercent.toFixed(1)}%`;
     must("#fail-copy").textContent =
-      `走了 ${Math.floor(resultDistance)} 厘米，还差 ${Math.max(0, Math.ceil(300 - resultDistance))} 厘米 · 最高连躲 ${bestDodge} 次`;
+      `走了 ${Math.floor(resultDistance)} 厘米，还差 ${Math.max(0, Math.ceil(300 - resultDistance))} 厘米\n最高连躲 ${bestDodge} 次`;
+    must("#fail-achieve").textContent = achievementLine(unlocked);
     audio.fail();
     setScreen("fail");
   }
@@ -1065,6 +1169,76 @@ function bestKey(): string {
 
 function refreshBest(): void {
   must("#best-title").textContent = `简单最好 ${readBest("doufu-xishi-best-easy")} · 难最好 ${readBest("doufu-xishi-best-hard")}`;
+}
+
+function readOwned(): AchievementId[] {
+  try {
+    const raw = JSON.parse(localStorage.getItem("doufu-xishi-achievements") || "[]") as unknown;
+    if (!Array.isArray(raw)) return [];
+    return raw.filter((id): id is AchievementId => ACHIEVEMENTS.some((item) => item.id === id));
+  } catch {
+    return [];
+  }
+}
+
+function refreshAchievements(): void {
+  must("#achieve-title").textContent = `成就 ${readOwned().length}/${ACHIEVEMENTS.length}`;
+}
+
+function readUltDodges(): number {
+  const value = Number(localStorage.getItem("doufu-xishi-ult-dodges") || "0");
+  return Number.isFinite(value) ? Math.max(0, Math.floor(value)) : 0;
+}
+
+function readSensitivity(): Sensitivity {
+  const value = localStorage.getItem("doufu-xishi-sens");
+  return value === "slow" || value === "fast" ? value : "normal";
+}
+
+function syncSensitivityButtons(): void {
+  for (const button of sensBox.querySelectorAll("button")) {
+    button.classList.toggle("on", button.dataset.sens === sensitivity);
+  }
+}
+
+function runStats(won: boolean) {
+  return {
+    won,
+    percent: won ? resultPercent : currentPercent(),
+    bestDodge,
+    bestGraze,
+    ultDodges,
+  };
+}
+
+function noteProgress(): void {
+  awardAchievements(false);
+}
+
+function awardAchievements(won: boolean): AchievementId[] {
+  const owned = readOwned();
+  const earned = newlyEarned(runStats(won), owned);
+  if (earned.length === 0) return [];
+  localStorage.setItem("doufu-xishi-achievements", JSON.stringify([...owned, ...earned]));
+  refreshAchievements();
+  const names = earned.map((id) => ACHIEVEMENTS.find((item) => item.id === id)?.name ?? id);
+  achieveToast.textContent = `成就 · ${names.join("、")}`;
+  achieveToast.classList.add("show");
+  window.setTimeout(() => achieveToast.classList.remove("show"), 1800);
+  return earned;
+}
+
+function achievementLine(unlocked: AchievementId[]): string {
+  const owned = readOwned();
+  const names = owned.map((id) => ACHIEVEMENTS.find((item) => item.id === id)?.name ?? id);
+  const fresh = unlocked.length > 0 ? `新达成 ${unlocked.map((id) => ACHIEVEMENTS.find((item) => item.id === id)?.name ?? id).join("、")} · ` : "";
+  return `${fresh}成就 ${owned.length}/${ACHIEVEMENTS.length}${names.length ? ` · ${names.join("、")}` : ""}`;
+}
+
+function isolateHudButton(button: HTMLElement): void {
+  button.addEventListener("pointerdown", (event) => {
+    event.stopPropagation();
+  });
 }
 
 function readBest(key: string): string {
@@ -1379,7 +1553,8 @@ function drawBoardFire(): void {
 }
 
 function drawSlash(slash: Slash): void {
-  const urgency = Math.min(1, slash.age / Math.max(0.001, slash.telegraph));
+  if (slash.resolved && slash.followUp && slash.age === 0) return;
+  const urgency = slash.hold > 0 ? 0.18 : Math.min(1, slash.age / Math.max(0.001, slash.telegraph));
   const striking = slash.struck && !slash.resolved;
   const strikeT = striking ? clamp((slash.age - slash.telegraph) / slash.strike, 0, 1) : slash.resolved ? 1 : 0;
   for (const line of slash.lines) {
@@ -1835,23 +2010,44 @@ async function shareResult(won: boolean): Promise<void> {
   const g = card.getContext("2d");
   if (!g) return;
   const bg = won ? images.kiss : images.fail;
+  const copy = challengeCopy(won, resultPercent, resultDistance, difficulty === "hard");
   g.drawImage(bg, 0, 0, 720, 1280);
-  g.fillStyle = "rgba(16, 10, 8, 0.58)";
-  g.fillRect(0, 860, 720, 420);
+  g.fillStyle = "rgba(16, 10, 8, 0.72)";
+  g.fillRect(0, 760, 720, 520);
   g.fillStyle = "#f6efe4";
-  g.textAlign = "center";
-  g.font = "700 64px sans-serif";
-  g.fillText("豆腐西施", 360, 940);
-  g.font = "700 92px sans-serif";
-  g.fillText(`${resultPercent.toFixed(1)}%`, 360, 1050);
-  g.font = "32px sans-serif";
-  g.fillText(won ? gradeFor(resultPercent) : `走了 ${Math.floor(resultDistance)} 厘米，成了豆腐汤`, 360, 1110);
-  g.font = "26px sans-serif";
+  g.textAlign = "left";
+  g.font = "700 52px sans-serif";
+  g.fillText("豆腐西施", 48, 840);
+  g.font = "700 84px sans-serif";
+  g.fillText(`${resultPercent.toFixed(1)}%`, 48, 940);
+  g.font = "28px sans-serif";
+  g.fillText(won ? gradeFor(resultPercent) : `走了 ${Math.floor(resultDistance)} 厘米，成了豆腐汤`, 48, 990);
+  g.font = "24px sans-serif";
   g.fillText(
     `${difficulty === "hard" ? "难 · 双刀" : "简单 · 单刀"} · 最高连躲 ${bestDodge} 次`,
-    360,
-    1170,
+    48,
+    1034,
   );
+  g.font = "22px sans-serif";
+  wrapText(g, copy, 48, 1080, 430, 30);
+  g.font = "20px sans-serif";
+  g.fillStyle = "#f0d7b0";
+  g.fillText("扫码来躲菜刀", 48, 1208);
+  g.fillText(PLAY_URL.replace("https://", ""), 48, 1238);
+
+  try {
+    const qrUrl = await QRCode.toDataURL(PLAY_URL, {
+      margin: 1,
+      width: 168,
+      color: { dark: "#2a160f", light: "#f6efe4" },
+    });
+    const qr = await loadShareImage(qrUrl);
+    g.fillStyle = "#f6efe4";
+    g.fillRect(512, 1048, 168, 168);
+    g.drawImage(qr, 512, 1048, 168, 168);
+  } catch {
+    // The poster still carries the address if the code cannot be drawn.
+  }
 
   const blob = await new Promise<Blob | null>((resolve) => card.toBlob(resolve, "image/png"));
   if (!blob) return;
@@ -1859,7 +2055,7 @@ async function shareResult(won: boolean): Promise<void> {
   const nav = navigator as Navigator & { canShare?: (data: ShareData) => boolean };
   if (nav.share && nav.canShare?.({ files: [file] })) {
     try {
-      await nav.share({ files: [file], title: "豆腐西施" });
+      await nav.share({ files: [file], title: "豆腐西施", text: `${copy} ${PLAY_URL}` });
       return;
     } catch {
       // fall through to download
@@ -1871,6 +2067,38 @@ async function shareResult(won: boolean): Promise<void> {
   a.download = "豆腐西施.png";
   a.click();
   URL.revokeObjectURL(url);
+}
+
+function wrapText(
+  g: CanvasRenderingContext2D,
+  text: string,
+  x: number,
+  y: number,
+  maxWidth: number,
+  lineHeight: number,
+): void {
+  let line = "";
+  let cursor = y;
+  for (const char of text) {
+    const next = line + char;
+    if (g.measureText(next).width > maxWidth && line) {
+      g.fillText(line, x, cursor);
+      line = char;
+      cursor += lineHeight;
+    } else {
+      line = next;
+    }
+  }
+  if (line) g.fillText(line, x, cursor);
+}
+
+function loadShareImage(src: string): Promise<HTMLImageElement> {
+  return new Promise((resolve, reject) => {
+    const img = new Image();
+    img.onload = () => resolve(img);
+    img.onerror = () => reject(new Error("qr"));
+    img.src = src;
+  });
 }
 
 function path(points: Point[]): void {

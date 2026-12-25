@@ -18,6 +18,8 @@ import {
   SENSITIVITY,
   challengeCopy,
   hardBladePair,
+  advanceJumpCharge,
+  canJump,
   jumpClearsSlash,
   newlyEarned,
   swipeStep,
@@ -161,15 +163,16 @@ app.innerHTML = `
         <div class="banner" id="banner"></div>
         <div class="speech" id="speech"></div>
         <div class="jump-cue" id="jump-cue">跳！</div>
-        <div class="hint" id="hint">左右滑动躲开菜刀 · 上滑或点「跳」起跳<br>难的时候第二刀会晚半拍，先看清再躲<br>砍空案板会起火，火旺了她会放大招</div>
-        <button class="jump-btn" id="jump" type="button">跳</button>
+        <div class="hint" id="hint">左右滑动躲开菜刀<br>跳一次后要等蓄力条满，才能再跳<br>砍空案板会起火，火旺了她会放大招</div>
+        <button class="jump-btn" id="jump" type="button"><span class="jump-label">跳</span></button>
+        <div class="jump-meter" id="jump-meter" aria-hidden="true"><span id="jump-meter-fill"></span></div>
         <div class="achieve-toast" id="achieve-toast"></div>
       </div>
       <button class="icon-btn mute-float" id="mute-title" type="button">声音</button>
       <section class="screen title-screen show" id="title">
         <div class="brand">
           <h1>豆腐西施</h1>
-          <p>豆腐自己往前走，左右滑动躲菜刀。<br>砍空案板起火，火旺了她放大招。<br>连环砍和大招，记得跳起来躲！</p>
+          <p>豆腐自己往前走，左右滑动躲菜刀。<br>跳一次后要等蓄力完成，才能再跳。<br>砍空案板起火，火旺了她放大招。</p>
         </div>
         <div class="actions">
           <p class="best" id="best-title">本机最好成绩：还没有</p>
@@ -244,6 +247,8 @@ const hintEl = must("#hint");
 const muteBtn = must<HTMLButtonElement>("#mute");
 const muteTitleBtn = must<HTMLButtonElement>("#mute-title");
 const jumpBtn = must<HTMLButtonElement>("#jump");
+const jumpMeterFill = must("#jump-meter-fill");
+const jumpLabel = jumpBtn.querySelector<HTMLElement>(".jump-label");
 const achieveToast = must("#achieve-toast");
 const sensBox = must("#sens");
 
@@ -338,6 +343,8 @@ let missStreak = 0;
 let comboLeft = 0;
 let jumpT = -1;
 let landLock = 0;
+let jumpCharge = 1;
+let blastT = 0;
 let fire = 0;
 let fireGoal = 0;
 let mood: Mood = "chop";
@@ -480,6 +487,8 @@ function resetRun(): void {
   comboLeft = 0;
   jumpT = -1;
   landLock = 0;
+  jumpCharge = 1;
+  blastT = 0;
   fire = 0;
   fireGoal = 0;
   mood = "chop";
@@ -494,7 +503,8 @@ function resetRun(): void {
   audio.setTense(false);
   hintEl.classList.remove("hidden");
   jumpCueEl.classList.remove("show");
-  jumpBtn.classList.remove("alert");
+  jumpBtn.classList.remove("alert", "cooling");
+  syncJumpMeter();
   streakBadge.classList.remove("show");
   fireBadge.classList.remove("show");
   percentCard.classList.remove("danger");
@@ -620,6 +630,9 @@ function update(dt: number): void {
   } else if (landLock > 0) {
     landLock -= dt;
   }
+  jumpCharge = advanceJumpCharge(jumpCharge, dt, jumpT >= 0);
+  syncJumpMeter();
+  if (blastT > 0) blastT = Math.max(0, blastT - dt);
 
   if (bannerTimer > 0) {
     bannerTimer -= dt;
@@ -955,7 +968,10 @@ function resolveSlash(slash: Slash): void {
     fireGoal = Math.min(1, missStreak / fireThreshold());
     audio.ember(fireGoal);
     if (slash.kind === "ult" && lastOfCombo) beginDeflate();
-    else if (missStreak >= fireThreshold()) ultPending = true;
+    else if (missStreak >= fireThreshold() && !ultPending) {
+      ultPending = true;
+      triggerBlast();
+    }
   }
 }
 
@@ -963,7 +979,7 @@ function beginHappy(big: boolean): void {
   mood = "happy";
   moodT = 0;
   pauseChopLoops();
-  say(big ? "哈哈，这下跑不掉了！" : "哈哈，砍到了！");
+  say(big ? "这下跑不掉了" : "砍到了");
   audio.laugh(big);
 }
 
@@ -975,7 +991,7 @@ function beginDeflate(): void {
   fireGoal = 0;
   comboLeft = 0;
   pauseChopLoops();
-  say("……砍空了。");
+  say("砍空了");
   audio.deflate();
 }
 
@@ -989,7 +1005,6 @@ function say(text: string): void {
   speechEl.textContent = text;
   speechEl.classList.add("show");
   speechTimer = 1.15;
-  audio.speak(text);
 }
 
 function toLocalLine(line: Line): Line {
@@ -1060,9 +1075,36 @@ function nudge(du: number): void {
   audio.slide(Math.abs(du) / 0.016);
 }
 
+function syncJumpMeter(): void {
+  const ready = jumpCharge >= 1;
+  jumpMeterFill.style.width = `${Math.round(jumpCharge * 100)}%`;
+  jumpBtn.style.setProperty("--charge", jumpCharge.toFixed(3));
+  jumpBtn.classList.toggle("cooling", !ready);
+  if (jumpLabel) jumpLabel.textContent = ready ? "跳" : "蓄";
+}
+
+function triggerBlast(): void {
+  blastT = 0.62;
+  shake = Math.max(shake, 1.25);
+  hitFlash = Math.max(hitFlash, 0.85);
+  const heart = project(0, 0.58);
+  spawnRing(heart.x, heart.y, 168, "#ffd27a", 6);
+  spawnRing(heart.x, heart.y, 112, "#ff6a32", 4);
+  spawnBurst(heart.x, heart.y, 28, "#ffb15a", 260, 80, true);
+  spawnBurst(heart.x, heart.y - 10, 16, "#fff1c2", 180, 40, true);
+  audio.blast();
+}
+
 function tryJump(): void {
   if (screen !== "play") return;
-  if (jumpT >= 0 || landLock > 0) return;
+  if (!canJump(jumpCharge, jumpT >= 0, landLock > 0)) {
+    if (jumpCharge < 1) {
+      const pt = project(pos.x, pos.y);
+      spawnFloat("蓄力中", pt.x, pt.y - 28, "#f0d7b0", 16);
+    }
+    return;
+  }
+  jumpCharge = 0;
   jumpT = 0;
   squash = 0.3;
   jiggleVel = 0;
@@ -1298,6 +1340,7 @@ function draw(): void {
   ctx.restore();
 
   drawBoardFire();
+  drawBlast();
   drawTofu();
   for (const chip of chips) drawChip(chip);
   drawRings();
@@ -1411,8 +1454,9 @@ function drawXishi(): void {
   }
   const drawW = drawH * (srcW / srcH);
   // Anchor slightly lower behind the board edge to eliminate any gap/seam above the table.
+  const bob = mood === "chop" ? Math.sin(elapsed * (difficulty === "hard" ? 7.2 : 6.1)) * 2.4 : 0;
   const x = stand.x - drawW / 2;
-  const y = stand.y - drawH * 0.84;
+  const y = stand.y - drawH * 0.84 + bob;
   ctx.save();
   ctx.beginPath();
   ctx.rect(0, 0, stage.clientWidth, stand.y + 4);
@@ -1491,6 +1535,26 @@ function drawPosterFallback(x: number, y: number, w: number, h: number): void {
   const poster = difficulty === "hard" ? images.dualPoster : images.chopPoster;
   if (!poster.complete || poster.naturalWidth === 0) return;
   ctx.drawImage(poster, x, y, w, h);
+}
+
+function drawBlast(): void {
+  if (blastT <= 0) return;
+  const t = 1 - blastT / 0.62;
+  const heart = project(0, 0.58);
+  const radius = boardPixelWidth() * (0.18 + t * 0.95);
+  ctx.save();
+  const flash = ctx.createRadialGradient(heart.x, heart.y, 4, heart.x, heart.y, radius);
+  flash.addColorStop(0, `rgba(255, 244, 210, ${0.72 * (1 - t)})`);
+  flash.addColorStop(0.28, `rgba(255, 132, 42, ${0.5 * (1 - t)})`);
+  flash.addColorStop(1, "rgba(120, 16, 4, 0)");
+  ctx.fillStyle = flash;
+  ctx.fillRect(0, 0, stage.clientWidth, stage.clientHeight);
+  ctx.strokeStyle = `rgba(255, 214, 140, ${0.85 * (1 - t)})`;
+  ctx.lineWidth = 8 * (1 - t) + 2;
+  ctx.beginPath();
+  ctx.arc(heart.x, heart.y, radius * 0.72, 0, Math.PI * 2);
+  ctx.stroke();
+  ctx.restore();
 }
 
 function drawBoardFire(): void {
@@ -2190,6 +2254,7 @@ if (params.get("debug") === "1") {
     percent: currentPercent(),
     distance,
     jump: jumpHeight(),
+    jumpCharge: Number(jumpCharge.toFixed(3)),
     mood,
     fire: Number(fire.toFixed(3)),
     missStreak,

@@ -57,7 +57,6 @@ export class WorkshopAudio {
     if (this.master && this.ctx) {
       this.master.gain.setTargetAtTime(muted ? 0 : 0.9, this.ctx.currentTime, 0.02);
     }
-    if (muted) window.speechSynthesis?.cancel();
   }
 
   startMusic(): void {
@@ -228,8 +227,18 @@ export class WorkshopAudio {
   }
 
   laugh(big = false): void {
-    const notes = big ? [523.25, 659.25, 783.99, 659.25, 880] : [587.33, 739.99, 659.25];
-    notes.forEach((freq, i) => this.tone(freq, 0.13, big ? 0.08 : 0.06, "triangle", i * 0.085));
+    const bursts = big ? [0, 0.11, 0.23, 0.38] : [0, 0.13, 0.27];
+    bursts.forEach((delay, i) => {
+      this.giggle(delay, 0.07 + (i % 2) * 0.015, big ? 0.07 : 0.052, 920 + i * 70);
+    });
+  }
+
+  blast(): void {
+    this.noiseBurst(0.28, 0.16, 480, "lowpass");
+    this.noiseBurst(0.16, 0.1, 1800, "bandpass");
+    this.tone(72, 0.34, 0.2, "sine", 0, 36);
+    this.tone(148, 0.18, 0.08, "triangle", 0.02, 70);
+    if (this.ctx) this.kick(this.ctx.currentTime, 0.28);
   }
 
   rage(): void {
@@ -245,9 +254,9 @@ export class WorkshopAudio {
   }
 
   deflate(): void {
-    this.noiseBurst(0.32, 0.06, 900, "lowpass");
-    this.tone(240, 0.34, 0.075, "sine", 0, 110);
-    this.tone(180, 0.42, 0.05, "triangle", 0.1, 88);
+    this.noiseBurst(0.42, 0.07, 700, "lowpass");
+    this.tone(210, 0.38, 0.05, "sine", 0, 128);
+    this.tone(156, 0.46, 0.035, "triangle", 0.12, 96);
   }
 
   comboWarn(): void {
@@ -309,14 +318,28 @@ export class WorkshopAudio {
     if (this.ctx) this.gong(this.ctx.currentTime + 0.32, 0.1, 0.9);
   }
 
-  speak(text: string): void {
-    if (this.muted || !("speechSynthesis" in window)) return;
-    const utter = new SpeechSynthesisUtterance(text);
-    utter.lang = "zh-CN";
-    utter.rate = 1.12;
-    utter.pitch = 1.24;
-    window.speechSynthesis.cancel();
-    window.speechSynthesis.speak(utter);
+  private giggle(delay: number, duration: number, volume: number, freq: number): void {
+    if (!this.ctx || !this.sfxGain || this.muted) return;
+    const now = this.ctx.currentTime + delay;
+    const noise = this.ctx.createBufferSource();
+    const buffer = this.ctx.createBuffer(1, Math.floor(this.ctx.sampleRate * duration), this.ctx.sampleRate);
+    const data = buffer.getChannelData(0);
+    for (let i = 0; i < data.length; i += 1) data[i] = (Math.random() * 2 - 1) * (1 - i / data.length);
+    noise.buffer = buffer;
+    const filter = this.ctx.createBiquadFilter();
+    filter.type = "bandpass";
+    filter.frequency.setValueAtTime(freq, now);
+    filter.frequency.exponentialRampToValueAtTime(freq * 0.72, now + duration);
+    filter.Q.value = 3.4;
+    const gain = this.ctx.createGain();
+    gain.gain.setValueAtTime(0.0001, now);
+    gain.gain.exponentialRampToValueAtTime(volume, now + 0.012);
+    gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+    noise.connect(filter);
+    filter.connect(gain);
+    gain.connect(this.sfxGain);
+    noise.start(now);
+    noise.stop(now + duration + 0.02);
   }
 
   private pumpSchedule(): void {

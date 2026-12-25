@@ -3,6 +3,7 @@ export type Sensitivity = "slow" | "normal" | "fast";
 
 export const PLAY_URL = "https://doufu-xishi.apps.grok.bot";
 export const JUMP_CLEAR_HEIGHT = 0.3;
+export const JUMP_COOLDOWN = 2.6;
 
 export const SENSITIVITY: Record<Sensitivity, number> = {
   slow: 1.35,
@@ -28,6 +29,15 @@ export const ACHIEVEMENTS: Achievement[] = [
 
 export function jumpClearsSlash(kind: SlashKind, jumpHeight: number): boolean {
   return kind !== "normal" && jumpHeight > JUMP_CLEAR_HEIGHT;
+}
+
+export function canJump(charge: number, airborne: boolean, landLocked: boolean): boolean {
+  return charge >= 1 && !airborne && !landLocked;
+}
+
+export function advanceJumpCharge(charge: number, dt: number, airborne: boolean): number {
+  if (airborne) return Math.max(0, Math.min(1, charge));
+  return Math.max(0, Math.min(1, charge + dt / JUMP_COOLDOWN));
 }
 
 export function swipeStep(clientDelta: number, boardWidth: number, sensitivity: number): number {

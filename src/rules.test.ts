@@ -3,9 +3,12 @@ import {
   bladeGap,
   challengeCopy,
   hardBladePair,
+  advanceJumpCharge,
+  canJump,
   jumpClearsSlash,
   newlyEarned,
   swipeStep,
+  JUMP_COOLDOWN,
 } from "./rules";
 
 describe("jumpClearsSlash", () => {
@@ -18,6 +21,21 @@ describe("jumpClearsSlash", () => {
   it("does not clear a slash while the tofu is still low", () => {
     expect(jumpClearsSlash("ult", 0.3)).toBe(false);
     expect(jumpClearsSlash("combo", 0)).toBe(false);
+  });
+});
+
+describe("jump cooldown", () => {
+  it("blocks another jump until the charge bar is full", () => {
+    expect(canJump(1, false, false)).toBe(true);
+    expect(canJump(0.99, false, false)).toBe(false);
+    expect(canJump(1, true, false)).toBe(false);
+    expect(canJump(1, false, true)).toBe(false);
+  });
+
+  it("refills the charge over the cooldown and pauses while airborne", () => {
+    expect(advanceJumpCharge(0, JUMP_COOLDOWN, false)).toBe(1);
+    expect(advanceJumpCharge(0.2, 0.4, true)).toBe(0.2);
+    expect(advanceJumpCharge(0.5, JUMP_COOLDOWN, false)).toBe(1);
   });
 });
 

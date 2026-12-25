@@ -168,7 +168,7 @@ app.innerHTML = `
           <div class="stat" style="text-align:right"><small>还剩</small><strong id="remain">300厘米</strong></div>
         </div>
         <div class="progress-wrap">
-          <div class="progress"><span id="bar"></span></div>
+          <div class="progress" id="progress"><span id="bar"></span></div>
         </div>
         <div class="streak-badge" id="streak-badge">连躲 ×0</div>
         <div class="fire-badge" id="fire-badge">火势 0/3</div>
@@ -206,6 +206,7 @@ app.innerHTML = `
         </div>
         <div class="actions">
           <button class="primary" id="resume" type="button">继续</button>
+          <button class="secondary" id="home-pause" type="button">返回首页</button>
         </div>
       </section>
       <section class="screen" id="fail">
@@ -217,7 +218,10 @@ app.innerHTML = `
         </div>
         <div class="actions">
           <button class="primary" id="retry-fail" type="button">再来一局</button>
-          <button class="secondary" id="share-fail" type="button">分享成绩</button>
+          <div class="actions-row">
+            <button class="secondary" id="share-fail" type="button">分享成绩</button>
+            <button class="secondary" id="home-fail" type="button">返回首页</button>
+          </div>
         </div>
       </section>
       <section class="screen" id="win">
@@ -229,7 +233,10 @@ app.innerHTML = `
         </div>
         <div class="actions">
           <button class="primary" id="retry-win" type="button">再来一局</button>
-          <button class="secondary" id="share-win" type="button">分享成绩</button>
+          <div class="actions-row">
+            <button class="secondary" id="share-win" type="button">分享成绩</button>
+            <button class="secondary" id="home-win" type="button">返回首页</button>
+          </div>
         </div>
       </section>
     </div>
@@ -250,6 +257,7 @@ const percentEl = must("#percent");
 const percentCard = must("#percent-card");
 const remainEl = must("#remain");
 const barEl = must("#bar");
+const progressEl = must("#progress");
 const bannerEl = must("#banner");
 const speechEl = must("#speech");
 const jumpCueEl = must("#jump-cue");
@@ -388,12 +396,15 @@ must("#start-hard").addEventListener("click", () => {
   void begin("hard");
 });
 must("#resume").addEventListener("click", () => setScreen("play"));
+must("#home-pause").addEventListener("click", () => setScreen("title"));
 must("#retry-fail").addEventListener("click", () => {
   void begin(difficulty);
 });
+must("#home-fail").addEventListener("click", () => setScreen("title"));
 must("#retry-win").addEventListener("click", () => {
   void begin(difficulty);
 });
+must("#home-win").addEventListener("click", () => setScreen("title"));
 must("#share-fail").addEventListener("click", () => {
   void shareResult(false);
 });
@@ -536,6 +547,7 @@ function resetRun(): void {
   streakBadge.classList.remove("show");
   fireBadge.classList.remove("show");
   percentCard.classList.remove("danger");
+  progressEl.classList.remove("rush");
   speechEl.classList.remove("show");
   bannerEl.classList.remove("show");
   speechTimer = 0;
@@ -633,7 +645,9 @@ function update(dt: number): void {
   const nextRush = 300 - distance <= 50 && distance < 300;
   if (nextRush !== rushOn) {
     rushOn = nextRush;
+    progressEl.classList.toggle("rush", rushOn);
     audio.setRush(rushOn);
+    if (rushOn) showBanner("马上到盘子啦！");
   }
 
   const nextPhase = phases().findIndex((phase) => distance < phase.until);
@@ -681,7 +695,7 @@ function update(dt: number): void {
     speechTimer -= dt;
     if (speechTimer <= 0) speechEl.classList.remove("show");
   }
-  if (firstSlashDone) hintEl.classList.add("hidden");
+  if (firstSlashDone || elapsed > 4.2) hintEl.classList.add("hidden");
   if (shake > 0) shake = Math.max(0, shake - dt * 6.5);
   if (hitFlash > 0) hitFlash = Math.max(0, hitFlash - dt * 3.6);
   const fireSpeed = mood === "deflate" ? 6.2 : 1.35;
@@ -726,7 +740,7 @@ function update(dt: number): void {
     slash.peakJump = Math.max(slash.peakJump, jumpHeight());
     if (!slash.warned && slash.age > 0.02) {
       slash.warned = true;
-      if (firstSlashDone) hintEl.classList.add("hidden");
+      if (firstSlashDone || elapsed > 4.2) hintEl.classList.add("hidden");
       speechEl.classList.remove("show");
       speechTimer = 0;
       if (slash.kind === "ult") audio.ultWarn();
@@ -1136,12 +1150,20 @@ function spawnRing(x: number, y: number, maxR: number, color: string, lineWidth:
 }
 
 function spawnFloat(text: string, x: number, y: number, color: string, size: number): void {
-  floats.push({ text, x, y, vy: -54, color, size, life: 0.78, maxLife: 0.78 });
+  // Stagger nearby popups vertically so heal / damage / graze callouts never overlap.
+  let fy = y;
+  for (let pass = 0; pass < 4; pass++) {
+    const clash = floats.find((f) => f.life > 0.15 && Math.abs(f.x - x) < 72 && Math.abs(f.y - fy) < 28);
+    if (!clash) break;
+    fy = clash.y - 30;
+  }
+  fy = Math.max(110, fy);
+  floats.push({ text, x, y: fy, vy: -52, color, size, life: 0.84, maxLife: 0.84 });
 }
 
 function nudge(du: number): void {
   if (Math.abs(du) < 0.0001) return;
-  if (firstSlashDone) hintEl.classList.add("hidden");
+  if (firstSlashDone || elapsed > 4.2) hintEl.classList.add("hidden");
   pos.x += du;
   clampTofu();
   tilt = clamp(tilt + du * 4.5, -0.22, 0.22);
@@ -1181,7 +1203,7 @@ function tryJump(): void {
   jumpT = 0;
   squash = 0.3;
   jiggleVel = 0;
-  if (firstSlashDone) hintEl.classList.add("hidden");
+  if (firstSlashDone || elapsed > 4.2) hintEl.classList.add("hidden");
   jumpBtn.classList.add("hop");
   window.setTimeout(() => jumpBtn.classList.remove("hop"), 280);
   audio.jump();
@@ -1502,13 +1524,23 @@ function updatePickup(): void {
 function drawPickup(): void {
   if (!pickup) return;
   const pt = project(pickup.x, pickup.y);
-  const pulse = 1.15 + Math.sin(elapsed * 6) * 0.1;
+  const bobY = Math.sin(elapsed * 5.2) * 3.5;
+  const pulse = 1.15 + Math.sin(elapsed * 6.4) * 0.1;
   ctx.save();
-  ctx.translate(pt.x, pt.y);
-  ctx.scale(pulse, pulse);
-  ctx.fillStyle = pickup.kind === "oil" ? "rgba(255, 196, 84, 0.34)" : "rgba(126, 196, 92, 0.34)";
+  ctx.translate(pt.x, pt.y + bobY);
+  // Crisp outer collectible ring so pickups pop against the dark wood grain
+  ctx.strokeStyle =
+    pickup.kind === "oil"
+      ? `rgba(255, 224, 130, ${0.45 + Math.sin(elapsed * 7) * 0.25})`
+      : `rgba(176, 240, 140, ${0.45 + Math.sin(elapsed * 7) * 0.25})`;
+  ctx.lineWidth = 2.2;
   ctx.beginPath();
-  ctx.ellipse(0, 2, 28, 18, 0, 0, Math.PI * 2);
+  ctx.ellipse(0, 2, 30 * pulse, 19 * pulse, 0, 0, Math.PI * 2);
+  ctx.stroke();
+  ctx.scale(pulse, pulse);
+  ctx.fillStyle = pickup.kind === "oil" ? "rgba(255, 196, 84, 0.38)" : "rgba(126, 196, 92, 0.38)";
+  ctx.beginPath();
+  ctx.ellipse(0, 2, 26, 16, 0, 0, Math.PI * 2);
   ctx.fill();
   if (pickup.kind === "oil") {
     ctx.fillStyle = "rgba(168, 104, 22, 0.96)";
@@ -1594,14 +1626,14 @@ function drawTeachArrows(): void {
 }
 
 function drawBoardEdgeShadow(): void {
-  const fl = project(-1.12, 1);
-  const fr = project(1.12, 1);
-  const grad = ctx.createLinearGradient(0, fl.y - 24, 0, fl.y + 18);
+  const fl = project(-1.18, 1);
+  const fr = project(1.18, 1);
+  const grad = ctx.createLinearGradient(0, fl.y - 34, 0, fl.y + 20);
   grad.addColorStop(0, "rgba(18, 10, 6, 0)");
-  grad.addColorStop(0.55, "rgba(14, 7, 4, 0.48)");
+  grad.addColorStop(0.55, "rgba(14, 7, 4, 0.68)");
   grad.addColorStop(1, "rgba(14, 7, 4, 0)");
   ctx.fillStyle = grad;
-  ctx.fillRect(fl.x - 24, fl.y - 24, fr.x - fl.x + 48, 42);
+  ctx.fillRect(fl.x - 28, fl.y - 34, fr.x - fl.x + 56, 54);
 }
 
 function activeLoop(): HTMLVideoElement {
@@ -1661,17 +1693,17 @@ function drawXishi(): void {
   const srcH = videoReady ? video.videoHeight : (still?.naturalHeight ?? 0);
   if (srcW <= 0 || srcH <= 0) return;
   const drawW = drawH * (srcW / srcH);
-  // Anchor slightly lower behind the board edge to eliminate any gap/seam above the table.
-  const bob = mood === "chop" ? Math.sin(elapsed * (difficulty === "hard" ? 7.2 : 6.1)) * 2.4 : 0;
+  // Sink slightly deeper behind the board edge to eliminate any gap/seam above the table.
+  const bob = mood === "chop" ? Math.sin(elapsed * (difficulty === "hard" ? 7.2 : 6.1)) * 2.2 : 0;
   const x = stand.x - drawW / 2;
-  const y = stand.y - drawH * 0.84 + bob;
+  const y = stand.y - drawH * 0.8 + bob;
   ctx.save();
   ctx.beginPath();
-  ctx.rect(0, 0, stage.clientWidth, stand.y + 4);
+  ctx.rect(0, 0, stage.clientWidth, stand.y + 2);
   ctx.clip();
-  // Still art is already cut out. Draw it directly so a video read failure cannot hide 西施.
-  if (still) drawStill(still, x, y, drawW, drawH);
-  if (videoReady) drawKeyedVideo(video, x, y, drawW, drawH);
+  // Never stack the static still underneath the keyed video, or extra arms/cleavers peek through.
+  const drewVideo = videoReady && drawKeyedVideo(video, x, y, drawW, drawH);
+  if (!drewVideo && still) drawStill(still, x, y, drawW, drawH);
   ctx.restore();
 }
 
@@ -1699,7 +1731,7 @@ function drawStill(image: HTMLImageElement, x: number, y: number, w: number, h: 
   ctx.drawImage(image, x, y, w, h);
 }
 
-function drawKeyedVideo(source: HTMLVideoElement, x: number, y: number, w: number, h: number): void {
+function drawKeyedVideo(source: HTMLVideoElement, x: number, y: number, w: number, h: number): boolean {
   const dw = Math.max(1, Math.round(w));
   const dh = Math.max(1, Math.round(h));
   if (keyCanvas.width !== dw || keyCanvas.height !== dh) {
@@ -1711,8 +1743,8 @@ function drawKeyedVideo(source: HTMLVideoElement, x: number, y: number, w: numbe
     keyCtx.drawImage(source, 0, 0, dw, dh);
     const frame = keyCtx.getImageData(0, 0, dw, dh);
     const data = frame.data;
-    const woodFrom = Math.floor(dh * 0.86);
-    const fadeFrom = Math.floor(dh * 0.78);
+    const woodFrom = Math.floor(dh * 0.84);
+    const fadeFrom = Math.floor(dh * 0.74);
     let opaque = 0;
     for (let i = 0; i < data.length; i += 4) {
       const py = Math.floor(i / 4 / dw);
@@ -1720,9 +1752,9 @@ function drawKeyedVideo(source: HTMLVideoElement, x: number, y: number, w: numbe
       const g = data[i + 1];
       const b = data[i + 2];
       const maxRB = Math.max(r, b);
-      if (g > 64 && g > maxRB + 12) {
+      if (g > 60 && g > maxRB + 12) {
         const dist = g - maxRB;
-        data[i + 3] = dist > 32 ? 0 : Math.max(0, Math.round(255 * (1 - (dist - 12) / 20)));
+        data[i + 3] = dist > 30 ? 0 : Math.max(0, Math.round(255 * (1 - (dist - 12) / 18)));
         data[i + 1] = Math.min(g, maxRB + 4);
       } else if (g > maxRB + 6 && g > 50) {
         data[i + 1] = Math.min(g, maxRB + 3);
@@ -1731,16 +1763,17 @@ function drawKeyedVideo(source: HTMLVideoElement, x: number, y: number, w: numbe
         data[i + 3] = 0;
       }
       if (py > fadeFrom) {
-        const fade = Math.max(0, 1 - (py - fadeFrom) / Math.max(1, dh * 0.96 - fadeFrom));
+        const fade = Math.max(0, 1 - (py - fadeFrom) / Math.max(1, dh * 0.94 - fadeFrom));
         data[i + 3] = Math.round(data[i + 3] * fade);
       }
       if (data[i + 3] > 24) opaque += 1;
     }
-    if (opaque < 80) return;
+    if (opaque < 80) return false;
     keyCtx.putImageData(frame, 0, 0);
     ctx.drawImage(keyCanvas, x, y, w, h);
+    return true;
   } catch {
-    // The still underneath stays visible when this browser cannot read the video frame.
+    return false;
   }
 }
 
@@ -2025,52 +2058,63 @@ function drawTofu(): void {
   // Top creamy surface
   const c = centroid(top);
   const topBox = bounds(top);
+  const pct = currentPercent();
+  const lowHp = pct < 26;
   const grad = ctx.createLinearGradient(c.x - 20, topBox.minY, c.x + 24, topBox.maxY);
   grad.addColorStop(0, "#fffefb");
   grad.addColorStop(0.5, "#faf2e4");
   grad.addColorStop(1, "#ebddc5");
+  ctx.save();
+  if (lowHp) {
+    // Keep tiny low-HP tofu unmistakably visible against bright blade flashes and fire
+    ctx.shadowColor = `rgba(255, 198, 92, ${0.65 + Math.sin(elapsed * 12) * 0.25})`;
+    ctx.shadowBlur = 14;
+  }
   ctx.fillStyle = grad;
   path(top);
   ctx.fill();
-  ctx.strokeStyle = "rgba(255, 253, 248, 0.96)";
-  ctx.lineWidth = 2;
+  ctx.strokeStyle = lowHp ? "rgba(255, 224, 138, 0.98)" : "rgba(255, 253, 248, 0.96)";
+  ctx.lineWidth = lowHp ? 3 : 2;
   path(top);
   ctx.stroke();
+  ctx.restore();
 
   // Glossy soy-milk highlight
   const widthPx = topBox.maxX - topBox.minX;
   const heightPx = topBox.maxY - topBox.minY;
-  if (widthPx > 24 && heightPx > 8) {
-    ctx.fillStyle = "rgba(255, 255, 255, 0.6)";
+  if (widthPx > 22 && heightPx > 8) {
+    ctx.fillStyle = "rgba(255, 255, 255, 0.62)";
     ctx.beginPath();
     ctx.ellipse(c.x - widthPx * 0.16, c.y - heightPx * 0.18, widthPx * 0.24, Math.max(3, heightPx * 0.18), -0.22, 0, Math.PI * 2);
     ctx.fill();
   }
 
-  // Cute expressive eyes on the front face when the tofu still has enough body
+  // Cute expressive eyes on the front face even when the tofu is slim
   const frontY = topBox.maxY + depth * 0.48;
-  if (widthPx > 26 && currentPercent() >= 18) {
-    const alarmed = slashes.some((s) => !s.resolved && s.telegraph - s.age < 0.45) || fire > 0.65;
-    const eyeSpread = Math.min(12, widthPx * 0.19);
-    const eyeR = alarmed ? 2.6 : 2.1;
+  if (widthPx > 14 && pct >= 12) {
+    const alarmed = slashes.some((s) => !s.resolved && s.telegraph - s.age < 0.45) || fire > 0.65 || lowHp;
+    const eyeSpread = Math.min(12, Math.max(3.5, widthPx * 0.19));
+    const eyeR = widthPx < 22 ? 1.8 : alarmed ? 2.6 : 2.1;
     ctx.fillStyle = "#3f2818";
     ctx.beginPath();
     ctx.arc(c.x - eyeSpread, frontY, eyeR, 0, Math.PI * 2);
     ctx.arc(c.x + eyeSpread, frontY, eyeR, 0, Math.PI * 2);
     ctx.fill();
 
-    // Rosy cheeks
-    ctx.fillStyle = "rgba(235, 134, 112, 0.42)";
-    ctx.beginPath();
-    ctx.ellipse(c.x - eyeSpread - 5, frontY + 2.5, 3, 1.8, 0, 0, Math.PI * 2);
-    ctx.ellipse(c.x + eyeSpread + 5, frontY + 2.5, 3, 1.8, 0, 0, Math.PI * 2);
-    ctx.fill();
+    if (widthPx > 22) {
+      // Rosy cheeks
+      ctx.fillStyle = "rgba(235, 134, 112, 0.45)";
+      ctx.beginPath();
+      ctx.ellipse(c.x - eyeSpread - 5, frontY + 2.5, 3, 1.8, 0, 0, Math.PI * 2);
+      ctx.ellipse(c.x + eyeSpread + 5, frontY + 2.5, 3, 1.8, 0, 0, Math.PI * 2);
+      ctx.fill();
+    }
 
     // Sweat drop when scared
     if (alarmed) {
       ctx.fillStyle = "#bfe8ff";
       ctx.beginPath();
-      ctx.ellipse(c.x + eyeSpread + 7, frontY - 4 + Math.sin(elapsed * 14) * 1.5, 2, 3.2, 0.2, 0, Math.PI * 2);
+      ctx.ellipse(c.x + eyeSpread + 6, frontY - 4 + Math.sin(elapsed * 14) * 1.5, 2, 3.2, 0.2, 0, Math.PI * 2);
       ctx.fill();
     }
   }
@@ -2138,13 +2182,19 @@ function drawFloats(): void {
   ctx.textBaseline = "middle";
   for (const f of floats) {
     const t = Math.max(0, f.life / f.maxLife);
-    ctx.globalAlpha = Math.min(1, t * 1.4);
+    const age = 1 - t;
+    const pop = age < 0.16 ? 0.72 + (age / 0.16) * 0.36 : age < 0.3 ? 1.08 - ((age - 0.16) / 0.14) * 0.08 : 1;
+    ctx.save();
+    ctx.translate(f.x, f.y);
+    ctx.scale(pop, pop);
+    ctx.globalAlpha = Math.min(1, t * 1.45);
     ctx.font = `800 ${f.size}px "PingFang SC", "Noto Sans SC", sans-serif`;
-    ctx.lineWidth = 4;
-    ctx.strokeStyle = "rgba(24, 10, 6, 0.82)";
-    ctx.strokeText(f.text, f.x, f.y);
+    ctx.lineWidth = 4.5;
+    ctx.strokeStyle = "rgba(22, 9, 5, 0.88)";
+    ctx.strokeText(f.text, 0, 0);
     ctx.fillStyle = f.color;
-    ctx.fillText(f.text, f.x, f.y);
+    ctx.fillText(f.text, 0, 0);
+    ctx.restore();
   }
   ctx.restore();
 }

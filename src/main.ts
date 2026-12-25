@@ -274,24 +274,24 @@ const sensBox = must("#sens");
 
 const audio = new WorkshopAudio();
 const images = {
-  title: loadImage("/art/title.jpg"),
-  play: loadImage("/art/play.jpg"),
-  fail: loadImage("/art/fail.jpg"),
-  win: loadImage("/art/end-kiss.jpg"),
-  smash: loadImage("/art/end-smash.jpg"),
-  rub: loadImage("/art/end-rub.jpg"),
-  hearts: loadImage("/art/end-hearts.jpg"),
-  kiss: loadImage("/art/end-kiss.jpg"),
-  chopHappy: loadImage("/art/chop-happy.webp", "/art/chop-happy.png"),
-  chopDeflate: loadImage("/art/chop-deflate.webp", "/art/chop-deflate.png"),
-  chopPoster: loadImage("/art/chop-poster.webp", "/art/chop-poster.png"),
-  dualHappy: loadImage("/art/dual-happy.webp", "/art/dual-happy.png"),
-  dualDeflate: loadImage("/art/dual-deflate.webp", "/art/dual-deflate.png"),
-  dualPoster: loadImage("/art/dual-poster.webp", "/art/dual-poster.png"),
+  title: loadImage("./art/title.jpg"),
+  play: loadImage("./art/play.jpg"),
+  fail: loadImage("./art/fail.jpg"),
+  win: loadImage("./art/end-kiss.jpg"),
+  smash: loadImage("./art/end-smash.jpg"),
+  rub: loadImage("./art/end-rub.jpg"),
+  hearts: loadImage("./art/end-hearts.jpg"),
+  kiss: loadImage("./art/end-kiss.jpg"),
+  chopHappy: loadImage("./art/chop-happy.webp", "./art/chop-happy.png"),
+  chopDeflate: loadImage("./art/chop-deflate.webp", "./art/chop-deflate.png"),
+  chopPoster: loadImage("./art/chop-poster.webp", "./art/chop-poster.png"),
+  dualHappy: loadImage("./art/dual-happy.webp", "./art/dual-happy.png"),
+  dualDeflate: loadImage("./art/dual-deflate.webp", "./art/dual-deflate.png"),
+  dualPoster: loadImage("./art/dual-poster.webp", "./art/dual-poster.png"),
 };
 
-const chopLoop = makeLoop("/art/chop-loop.mp4");
-const dualLoop = makeLoop("/art/dual-loop.mp4");
+const chopLoop = makeLoop("./art/chop-loop.mp4");
+const dualLoop = makeLoop("./art/dual-loop.mp4");
 const keyCanvas = document.createElement("canvas");
 const keyContext = keyCanvas.getContext("2d", { willReadFrequently: true });
 if (!keyContext) throw new Error("key canvas");
@@ -380,7 +380,7 @@ let ultPending = false;
 let finaleT = 0;
 let finaleSaid = 0;
 
-stage.style.backgroundImage = "url(/art/title.jpg)";
+stage.style.backgroundImage = "url(./art/title.jpg)";
 hud.classList.add("hidden");
 refreshBest();
 refreshAchievements();
@@ -565,12 +565,12 @@ function setScreen(next: Screen): void {
   muteTitleBtn.classList.toggle("hidden", next === "play" || next === "pause" || next === "finale");
   const bg =
     next === "fail"
-      ? "/art/fail.jpg"
+      ? "./art/fail.jpg"
       : next === "win"
-        ? "/art/end-kiss.jpg"
+        ? "./art/end-kiss.jpg"
         : next === "title"
-          ? "/art/title.jpg"
-          : "/art/play.jpg";
+          ? "./art/title.jpg"
+          : "./art/play.jpg";
   stage.style.backgroundImage = next === "finale" ? "none" : `url(${bg})`;
   if (next !== "play") audio.stopMusic();
   if (next === "play") {

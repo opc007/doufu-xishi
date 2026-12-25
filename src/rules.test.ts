@@ -5,14 +5,17 @@ import {
   hardBladePair,
   advanceJumpCharge,
   canJump,
+  dishName,
+  grazeCharge,
   jumpClearsSlash,
   newlyEarned,
+  swipeJumpReady,
   swipeStep,
   JUMP_COOLDOWN,
 } from "./rules";
 
 describe("jumpClearsSlash", () => {
-  it("lets a high jump clear combo cuts and ultimates only", () => {
+  it("lets a high jump clear sweeps only", () => {
     expect(jumpClearsSlash("combo", 0.31)).toBe(true);
     expect(jumpClearsSlash("ult", 0.8)).toBe(true);
     expect(jumpClearsSlash("normal", 0.9)).toBe(false);
@@ -21,6 +24,13 @@ describe("jumpClearsSlash", () => {
   it("does not clear a slash while the tofu is still low", () => {
     expect(jumpClearsSlash("ult", 0.3)).toBe(false);
     expect(jumpClearsSlash("combo", 0)).toBe(false);
+  });
+
+  it("still clears a sweep after an earlier jump has already landed", () => {
+    const peakDuringWarning = 0.92;
+    expect(jumpClearsSlash("ult", peakDuringWarning)).toBe(true);
+    expect(jumpClearsSlash("combo", peakDuringWarning)).toBe(true);
+    expect(jumpClearsSlash("normal", peakDuringWarning)).toBe(false);
   });
 });
 
@@ -36,6 +46,26 @@ describe("jump cooldown", () => {
     expect(advanceJumpCharge(0, JUMP_COOLDOWN, false)).toBe(1);
     expect(advanceJumpCharge(0.2, 0.4, true)).toBe(0.2);
     expect(advanceJumpCharge(0.5, JUMP_COOLDOWN, false)).toBe(1);
+  });
+});
+
+describe("rewards and names", () => {
+  it("adds half a jump charge after a graze", () => {
+    expect(grazeCharge(0.1)).toBeCloseTo(0.6);
+    expect(grazeCharge(0.8)).toBe(1);
+  });
+
+  it("names the leftover tofu", () => {
+    expect(dishName(94, true)).toBe("水灵整豆腐");
+    expect(dishName(72, true)).toBe("麻婆小方块");
+    expect(dishName(41, true)).toBe("家常碎豆腐");
+    expect(dishName(18, true)).toBe("葱花豆腐渣");
+    expect(dishName(8, false)).toBe("豆腐汤");
+  });
+
+  it("recognizes an upward swipe before the finger lifts", () => {
+    expect(swipeJumpReady(4, -48)).toBe(true);
+    expect(swipeJumpReady(30, -20)).toBe(false);
   });
 });
 

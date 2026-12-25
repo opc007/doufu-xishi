@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   bounds,
   lineFromSegment,
+  growPolygon,
   polygonArea,
   splitByLine,
   starterTofu,
@@ -56,6 +57,28 @@ describe("splitByLine", () => {
 
   it("ignores a cut that misses the tofu", () => {
     expect(splitByLine(starterTofu(), vertical(0.8))).toBeNull();
+  });
+
+  it("keeps a legal remainder after a horizontal sweep", () => {
+    const tofu = starterTofu();
+    const before = polygonArea(tofu);
+    const split = splitByLine(tofu, lineFromSegment({ x: -1, y: 0.034 }, { x: 1, y: 0.034 }));
+    expect(split).not.toBeNull();
+    if (!split) return;
+    expect(legal(split.kept)).toBe(true);
+    expect(polygonArea(split.kept)).toBeGreaterThan(before * 0.85);
+    expect(polygonArea(split.kept)).toBeLessThan(before);
+  });
+
+  it("grows a cut tofu without passing the starting area", () => {
+    const cut = splitByLine(starterTofu(), vertical(0.08));
+    expect(cut).not.toBeNull();
+    if (!cut) return;
+    const start = polygonArea(starterTofu());
+    const grown = growPolygon(cut.kept, Math.min(start, polygonArea(cut.kept) + start * 0.05));
+    expect(legal(grown)).toBe(true);
+    expect(polygonArea(grown)).toBeGreaterThan(polygonArea(cut.kept));
+    expect(polygonArea(grown)).toBeLessThanOrEqual(start + 1e-6);
   });
 
   it("survives repeated cuts with a shrinking but legal remainder", () => {

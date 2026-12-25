@@ -11,6 +11,7 @@ export class WorkshopAudio {
   private hard = false;
   private tense = false;
   private fireLevel = 0;
+  private rush = false;
   private lastSlideAt = 0;
   muted = false;
 
@@ -73,6 +74,7 @@ export class WorkshopAudio {
     }
     this.tense = false;
     this.fireLevel = 0;
+    this.rush = false;
     if (this.musicGain && this.ctx) {
       this.musicGain.gain.setTargetAtTime(0.36, this.ctx.currentTime, 0.06);
     }
@@ -82,6 +84,10 @@ export class WorkshopAudio {
     this.hard = hard;
     this.phase = phase;
     this.fireLevel = Math.max(0, Math.min(1, fire));
+  }
+
+  setRush(on: boolean): void {
+    this.rush = on;
   }
 
   setTense(on: boolean): void {
@@ -355,7 +361,7 @@ export class WorkshopAudio {
 
   private stepDuration(): number {
     const baseBpm = this.hard ? 132 : 118;
-    const bpm = baseBpm + this.phase * 10 + this.fireLevel * 12 + (this.tense ? 14 : 0);
+    const bpm = baseBpm + this.phase * 10 + this.fireLevel * 12 + (this.tense ? 14 : 0) + (this.rush ? 24 : 0);
     return 60 / bpm / 2; // 8th notes
   }
 

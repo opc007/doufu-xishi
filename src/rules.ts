@@ -31,6 +31,22 @@ export function jumpClearsSlash(kind: SlashKind, jumpHeight: number): boolean {
   return kind !== "normal" && jumpHeight > JUMP_CLEAR_HEIGHT;
 }
 
+export function grazeCharge(charge: number): number {
+  return Math.max(0, Math.min(1, charge + 0.5));
+}
+
+export function dishName(percent: number, won: boolean): string {
+  if (!won) return "豆腐汤";
+  if (percent >= 90) return "水灵整豆腐";
+  if (percent >= 60) return "麻婆小方块";
+  if (percent >= 30) return "家常碎豆腐";
+  return "葱花豆腐渣";
+}
+
+export function swipeJumpReady(dx: number, dy: number): boolean {
+  return dy < -42 && Math.abs(dy) > Math.abs(dx) * 1.1;
+}
+
 export function canJump(charge: number, airborne: boolean, landLocked: boolean): boolean {
   return charge >= 1 && !airborne && !landLocked;
 }

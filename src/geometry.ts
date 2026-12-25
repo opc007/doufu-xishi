@@ -121,6 +121,14 @@ function dedupe(poly: Point[]): Point[] {
   return out;
 }
 
+export function growPolygon(poly: Point[], targetArea: number): Point[] {
+  const area = polygonArea(poly);
+  if (poly.length < 3 || area <= 0 || targetArea <= area) return poly.map((p) => ({ ...p }));
+  const scale = Math.sqrt(targetArea / area);
+  const c = centroid(poly);
+  return poly.map((p) => ({ x: c.x + (p.x - c.x) * scale, y: c.y + (p.y - c.y) * scale }));
+}
+
 export function starterTofu(): Point[] {
   const w = 0.22;
   const h = 0.042;

@@ -1,4 +1,5 @@
 import { drawable, type Art, type PoseName, type SpriteName } from "./art";
+import { EMBER, GOLD, STEEL, beam, crescent, scatter } from "./blade";
 import { bounds, centroid, type Point } from "./geometry";
 import { Fx, glowSprite, heart, trace, BRUSH } from "./fx";
 import { FLY_TIME, clamp, type Item, type Pin, type Sim, type Slash } from "./sim";
@@ -28,6 +29,16 @@ const LANTERNS = [
   { x: 0.721, y: 0.315 },
 ];
 const EDGE_Y = 0.514;
+const LIGHT_LIFE = 0.4;
+const STORM = 13;
+
+/** Blade shadows that swing along with one real blade. A lone chop has none. */
+function shadowsOf(slash: Slash, fire: number): number {
+  if (slash.kind === "ult") return 6;
+  if (slash.of >= 4) return 4;
+  if (slash.of > 1) return slash.of;
+  return fire > 0.6 ? 1 : 0;
+}
 
 type Mote = { x: number; y: number; r: number; rise: number; phase: number };
 
@@ -180,6 +191,7 @@ export class Renderer {
     this.drawTableLight(sim);
     fx.drawFlames(ctx);
     this.drawScars();
+    this.drawHush(sim);
     for (const slash of sim.slashes) this.drawWarning(slash, sim);
     if (sim.rush) this.drawFinishLine(sim);
 
@@ -191,7 +203,7 @@ export class Renderer {
     if (!flying) this.drawTofu(sim);
     for (const pin of sim.pins) if (pin.y < sim.pos.y) this.drawPin(pin);
     for (const item of front) this.drawItem(item);
-    for (const slash of sim.slashes) this.drawStrike(slash);
+    this.drawBlades(sim);
     if (flying) this.drawTofu(sim);
 
     this.drawMotes(0.7);
@@ -441,12 +453,19 @@ export class Renderer {
       ctx.moveTo(b.x + 1, b.y);
       ctx.lineTo(c.x + 1, c.y);
       ctx.stroke();
+      const hot = scar.life - 6.3;
+      if (hot > 0) {
+        const { from, to } = view.ends(scar.line);
+        ctx.globalCompositeOperation = "lighter";
+        beam(ctx, from, to, 2.4 * view.px * hot, scar.heavy ? EMBER : GOLD, hot * 1.3);
+        ctx.globalCompositeOperation = "source-over";
+      }
     }
     ctx.restore();
   }
 
   private drawWarning(slash: Slash, sim: Sim): void {
-    if (slash.resolved || slash.struck) return;
+    if (slash.resolved || slash.struck || (slash.hold > 0 && slash.style === "storm")) return;
     const { ctx, view } = this;
     const sweep = slash.style === "sweep";
     const waiting = slash.hold > 0;
@@ -482,6 +501,11 @@ export class Renderer {
       ctx.moveTo(b.x, b.y);
       ctx.lineTo(c.x, c.y);
     }
+    if (!sweep) {
+      const { a: top, b: end } = this.reach(slash);
+      ctx.moveTo(top.x, top.y);
+      ctx.lineTo(end.x, end.y);
+    }
     if (!slash.locked) ctx.setLineDash([9, 7]);
     ctx.stroke();
     ctx.setLineDash([]);
@@ -513,54 +537,139 @@ export class Renderer {
     ctx.restore();
   }
 
-  private drawStrike(slash: Slash): void {
-    if (!slash.struck) return;
-    const { ctx, view } = this;
-    const since = slash.age - slash.telegraph;
-    const t = clamp(since / slash.strike, 0, 1);
-    const fade = 1 - clamp((since - slash.strike) / 0.2, 0, 1);
-    if (fade <= 0) return;
-    const { from, to, fromV, toV, sweep } = view.ends(slash.line);
-    const tip = { x: from.x + (to.x - from.x) * t, y: from.y + (to.y - from.y) * t };
-    const v = fromV + (toV - fromV) * t;
-    const angle = Math.atan2(to.y - from.y, to.x - from.x);
-    const heavy = slash.kind === "ult";
-    const width = (heavy ? 46 : 26) * view.unit(v) * fade;
-    const nx = -Math.sin(angle);
-    const ny = Math.cos(angle);
-    const tail = { x: from.x + (tip.x - from.x) * Math.max(0, 1 - fade), y: from.y + (tip.y - from.y) * Math.max(0, 1 - fade) };
+  /** Where a blade of light starts and ends. It runs well past the table on both sides. */
+  private reach(slash: Slash): { a: Point; b: Point } {
+    const { from, to, sweep } = this.view.ends(slash.line);
+    const dx = to.x - from.x;
+    const dy = to.y - from.y;
+    if (sweep) {
+      const lean = (slash.index % 2 ? -1 : 1) * (slash.kind === "ult" ? 0 : 0.075) * dx;
+      const flip = slash.index % 2 ? -1 : 1;
+      const a = { x: from.x - dx * 0.5, y: from.y - lean };
+      const b = { x: to.x + dx * 0.5, y: to.y + lean };
+      return flip > 0 ? { a, b } : { a: b, b: a };
+    }
+    return { a: { x: from.x - dx * 0.92, y: from.y - dy * 0.92 }, b: { x: to.x + dx * 0.7, y: to.y + dy * 0.7 } };
+  }
 
+  /** How bright a blade is `since` seconds after it was let go, from 0 to 1. */
+  private glow(since: number): number {
+    if (since < 0 || since > LIGHT_LIFE) return 0;
+    if (since < 0.05) return since / 0.05;
+    return since < 0.12 ? 1 : (1 - (since - 0.12) / (LIGHT_LIFE - 0.12)) ** 2;
+  }
+
+  /** The room goes dark for the instant a blade is out, so the light stands alone. */
+  private drawHush(sim: Sim): void {
+    let dark = 0;
+    for (const slash of sim.slashes) {
+      if (slash.struck) dark = Math.max(dark, this.glow(slash.age - slash.telegraph) * (slash.of > 1 || slash.kind === "ult" ? 0.62 : 0.46));
+      else if (slash.kind === "ult") dark = Math.max(dark, clamp(slash.age / slash.telegraph, 0, 1) * 0.5);
+    }
+    if (dark < 0.02) return;
+    const { ctx, view } = this;
+    ctx.fillStyle = `rgba(8, 6, 18, ${dark})`;
+    ctx.fillRect(-view.w * 0.2, -view.h * 0.2, view.w * 1.4, view.h * 1.4);
+  }
+
+  private drawBlades(sim: Sim): void {
+    const { ctx } = this;
     ctx.save();
     ctx.globalCompositeOperation = "lighter";
-    const blade = (w: number, style: string) => {
-      ctx.fillStyle = style;
-      ctx.beginPath();
-      ctx.moveTo(tail.x, tail.y);
-      ctx.quadraticCurveTo((tail.x + tip.x) / 2 + nx * w, (tail.y + tip.y) / 2 + ny * w, tip.x + nx * w * 0.5, tip.y + ny * w * 0.5);
-      ctx.lineTo(tip.x - nx * w * 0.5, tip.y - ny * w * 0.5);
-      ctx.quadraticCurveTo((tail.x + tip.x) / 2 - nx * w * 0.4, (tail.y + tip.y) / 2 - ny * w * 0.4, tail.x, tail.y);
-      ctx.fill();
-    };
-    blade(width, heavy ? `rgba(255, 104, 32, ${0.75 * fade})` : `rgba(255, 196, 120, ${0.6 * fade})`);
-    blade(width * 0.45, `rgba(255, 252, 240, ${0.95 * fade})`);
+    for (const slash of sim.slashes) {
+      if (slash.kind === "ult") this.drawStorm(slash);
+      if (!slash.struck) continue;
+      this.drawSwing(slash, sim.fire);
+      this.drawLight(slash, sim.fire);
+    }
     ctx.restore();
+  }
+
+  private drawLight(slash: Slash, fire: number): void {
+    const { ctx, view } = this;
+    const since = slash.age - slash.telegraph;
+    const { a, b } = this.reach(slash);
+    const heavy = slash.kind === "ult";
+    const color = heavy ? EMBER : fire > 0.6 ? GOLD : STEEL;
+    const size = (heavy ? 13 : slash.of > 2 ? 5.5 : 7.5) * view.px;
+    const out = clamp(since / 0.05, 0, 1);
+    const tip = { x: a.x + (b.x - a.x) * out, y: a.y + (b.y - a.y) * out };
+    const light = this.glow(since);
+
+    const nx = -(b.y - a.y) / Math.hypot(b.x - a.x, b.y - a.y);
+    const ny = (b.x - a.x) / Math.hypot(b.x - a.x, b.y - a.y);
+    const shadows = this.fx.low ? Math.min(2, shadowsOf(slash, fire)) : shadowsOf(slash, fire);
+    for (let i = 1; i <= shadows; i += 1) {
+      const side = i % 2 ? 1 : -1;
+      const off = side * Math.ceil(i / 2) * 9 * view.px * (0.5 + since * 2.4);
+      const late = this.glow(since - i * 0.022);
+      beam(ctx, { x: a.x + nx * off * 0.3, y: a.y + ny * off * 0.3 }, { x: tip.x + nx * off, y: tip.y + ny * off }, size * 0.22, color, late * (0.62 - i * 0.07));
+    }
+    beam(ctx, a, tip, size * (0.35 + light * 0.65), color, light);
+  }
+
+  /** The arc her hands draw, with one cleaver for a single chop and a fan of them for more. */
+  private drawSwing(slash: Slash, fire: number): void {
+    const { ctx, view } = this;
+    const since = slash.age - slash.telegraph;
+    const heavy = slash.kind === "ult";
+    const sweep = slash.style === "sweep";
+    const light = this.glow(since);
+    if (light < 0.02) return;
+    const { from, to } = view.ends(slash.line);
+    const hand = view.scene(0.5, sweep ? 0.45 : 0.4);
+    const dir = sweep ? (slash.index % 2 ? -1 : 1) : from.x >= hand.x ? 1 : -1;
+    const aim = sweep ? Math.PI * 0.5 - dir * 0.95 : Math.atan2(from.y - hand.y, (from.x - hand.x) * 0.9 + (to.x - from.x) * 0.1);
+    const ease = 1 - (1 - clamp(since / 0.09, 0, 1)) ** 3;
+    const span = sweep ? 2.5 : 1.9;
+    const end = aim - dir * span * (1 - ease);
+    const r = (sweep ? 172 : 150) * view.px * (heavy ? 1.2 : 1);
+    const color = heavy ? EMBER : fire > 0.6 ? GOLD : STEEL;
+    const shadows = shadowsOf(slash, fire);
+    for (let i = shadows; i >= 0; i -= 1) {
+      crescent(ctx, hand, r * (1 - i * 0.075), end - dir * i * 0.13, dir * span * (0.62 - i * 0.05), (30 - i * 3.5) * view.px, color, light * (i === 0 ? 0.8 : 0.34));
+    }
 
     const cleaver = this.art.sprites.cleaver;
-    if (!drawable(cleaver) || fade < 0.35) return;
-    const length = (heavy ? 168 : 118) * view.unit(v);
+    if (!drawable(cleaver)) return;
+    const length = (heavy ? 150 : 116) * view.px;
     const height = (length * cleaver.naturalHeight) / cleaver.naturalWidth;
     ctx.save();
-    ctx.translate(tip.x, tip.y);
-    ctx.rotate(sweep ? angle * 0.5 : angle);
-    ctx.globalAlpha = Math.min(1, fade * 1.6);
-    if (heavy) {
+    ctx.globalCompositeOperation = "source-over";
+    for (let i = shadows; i >= 0; i -= 1) {
       ctx.save();
-      ctx.globalCompositeOperation = "lighter";
-      ctx.drawImage(glowSprite("255, 110, 30"), -length * 0.9, -length * 0.6, length * 1.6, length * 1.2);
+      ctx.globalAlpha = Math.min(1, light * 1.5) * (i === 0 ? 1 : 0.5 - i * 0.055);
+      ctx.translate(hand.x, hand.y);
+      ctx.rotate(end - dir * i * 0.27);
+      if (dir < 0) ctx.scale(1, -1);
+      ctx.drawImage(cleaver, r - length * 0.86, -height * 0.5, length, height);
       ctx.restore();
     }
-    ctx.drawImage(cleaver, -length * 0.82, -height * 0.62, length, height);
     ctx.restore();
+  }
+
+  /** Her ult fills the air with blades: thin red lines while she winds up, then light. */
+  private drawStorm(slash: Slash): void {
+    const { ctx, view } = this;
+    const t = slash.age / slash.telegraph;
+    const count = this.fx.low ? 7 : STORM;
+    const middle = view.scene(0.5, 0.6);
+    for (let i = 0; i < count; i += 1) {
+      const angle = (i % 2 ? 1 : -1) * (0.35 + scatter(slash.id, i) * 0.95);
+      const x = middle.x + (scatter(slash.id, i + 50) - 0.5) * view.w * 0.95;
+      const y = middle.y + (scatter(slash.id, i + 90) - 0.5) * view.h * 0.2;
+      const half = view.h * (0.55 + scatter(slash.id, i + 130) * 0.25);
+      const a = { x: x - Math.cos(angle) * half, y: y - Math.sin(angle) * half };
+      const b = { x: x + Math.cos(angle) * half, y: y + Math.sin(angle) * half };
+      const shown = clamp((t - 0.25 - (i / count) * 0.55) * 7, 0, 1);
+      if (!slash.struck) {
+        if (shown <= 0) continue;
+        beam(ctx, a, { x: a.x + (b.x - a.x) * shown, y: a.y + (b.y - a.y) * shown }, 0.7 * view.px, "255, 40, 34", 0.75);
+        continue;
+      }
+      const light = this.glow(slash.age - slash.telegraph - i * 0.012);
+      beam(ctx, a, b, 5 * view.px * light, i % 3 === 0 ? EMBER : i % 3 === 1 ? STEEL : GOLD, light);
+    }
   }
 
   private drawItem(item: Item): void {

@@ -62,7 +62,7 @@ describe("splitByLine", () => {
   it("keeps a legal remainder after a horizontal sweep", () => {
     const tofu = starterTofu();
     const before = polygonArea(tofu);
-    const split = splitByLine(tofu, lineFromSegment({ x: -1, y: 0.034 }, { x: 1, y: 0.034 }));
+    const split = splitByLine(tofu, lineFromSegment({ x: -1, y: 0.046 }, { x: 1, y: 0.046 }));
     expect(split).not.toBeNull();
     if (!split) return;
     expect(legal(split.kept)).toBe(true);

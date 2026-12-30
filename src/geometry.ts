@@ -131,7 +131,7 @@ export function growPolygon(poly: Point[], targetArea: number): Point[] {
 
 export function starterTofu(): Point[] {
   const w = 0.22;
-  const h = 0.042;
+  const h = 0.056;
   const c = 0.034;
   return [
     { x: -w + c, y: -h },

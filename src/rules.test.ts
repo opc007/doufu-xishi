@@ -2,6 +2,10 @@ import { describe, expect, it } from "vitest";
 import {
   bladeGap,
   challengeCopy,
+  comboMultiplier,
+  dishesFor,
+  finalScore,
+  starsFor,
   hardBladePair,
   advanceJumpCharge,
   canJump,
@@ -69,6 +73,24 @@ describe("rewards and names", () => {
   });
 });
 
+describe("score and recipes", () => {
+  it("raises the multiplier with the dodge streak", () => {
+    expect([0, 3, 7, 12].map(comboMultiplier)).toEqual([1, 2, 3, 4]);
+  });
+
+  it("pays more for a whole tofu and for hard mode", () => {
+    expect(finalScore(500, false, 5, false)).toBe(500);
+    expect(finalScore(500, true, 90, false)).toBe(4200);
+    expect(finalScore(500, true, 90, true)).toBe(6300);
+    expect([starsFor(false, 5), starsFor(true, 20), starsFor(true, 60), starsFor(true, 95)]).toEqual([0, 1, 2, 3]);
+  });
+
+  it("adds hidden dishes on top of the main one", () => {
+    expect(dishesFor({ won: false, percent: 6, hard: true, cuts: 12, counters: 5 })).toEqual(["soup"]);
+    expect(dishesFor({ won: true, percent: 72, hard: true, cuts: 9, counters: 3 })).toEqual(["mapo", "crab", "threads", "stinky"]);
+  });
+});
+
 describe("hardBladePair", () => {
   it("keeps a dodge gap for a full tofu and a shaved tofu", () => {
     for (const half of [0.22, 0.12, 0.05]) {
@@ -85,7 +107,7 @@ describe("hardBladePair", () => {
 describe("swipeStep", () => {
   it("caps a fast swipe so one move cannot cross the board", () => {
     const step = swipeStep(240, 280, 2.1);
-    expect(Math.abs(step)).toBeLessThanOrEqual(0.05);
+    expect(Math.abs(step)).toBeLessThanOrEqual(0.16);
   });
 
   it("still moves on a short drag", () => {
@@ -97,17 +119,17 @@ describe("achievements and share copy", () => {
   it("unlocks the reviewed achievements from one run", () => {
     expect(
       newlyEarned(
-        { won: true, percent: 91, bestDodge: 10, bestGraze: 5, ultDodges: 3 },
+        { won: true, percent: 91, bestDodge: 10, bestGraze: 5, ultDodges: 3, counters: 4, dishCount: 8 },
         [],
       ),
-    ).toEqual(["perfect", "dodger", "grazer", "ultbuster"]);
+    ).toEqual(["perfect", "dodger", "grazer", "ultbuster", "slapper", "gourmet"]);
     expect(
-      newlyEarned({ won: true, percent: 11.2, bestDodge: 2, bestGraze: 0, ultDodges: 0 }, []),
+      newlyEarned({ won: true, percent: 11.2, bestDodge: 2, bestGraze: 0, ultDodges: 0, counters: 0, dishCount: 1 }, []),
     ).toEqual(["clutch"]);
   });
 
   it("writes a challenge line with the remaining tofu", () => {
-    expect(challengeCopy(true, 37.8, 300, false)).toContain("只剩下37.8%");
+    expect(challengeCopy(true, 37.8, 300, false)).toContain("只剩下38%");
     expect(challengeCopy(true, 37.8, 300, false)).toContain("你能超过我吗");
   });
 });

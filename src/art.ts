@@ -28,14 +28,16 @@ export type Art = {
   sprites: Record<SpriteName, HTMLImageElement>;
 };
 
+const BASE = import.meta.env.BASE_URL;
+
 const SCENES = {
-  play: "/art/play.jpg",
-  title: "/art/title.jpg",
-  fail: "/art/fail.jpg",
-  smash: "/art/end-smash.jpg",
-  rub: "/art/end-rub.jpg",
-  hearts: "/art/end-hearts.jpg",
-  kiss: "/art/end-kiss.jpg",
+  play: `${BASE}art/play.jpg`,
+  title: `${BASE}art/title.jpg`,
+  fail: `${BASE}art/fail.jpg`,
+  smash: `${BASE}art/end-smash.jpg`,
+  rub: `${BASE}art/end-rub.jpg`,
+  hearts: `${BASE}art/end-hearts.jpg`,
+  kiss: `${BASE}art/end-kiss.jpg`,
 } as const;
 
 const POSES: PoseName[] = [
@@ -56,7 +58,7 @@ const POSES: PoseName[] = [
 const SPRITES: SpriteName[] = ["bean", "gold", "oil", "scallion", "bowl", "pin", "cleaver"];
 
 export function dishUrl(id: DishId): string {
-  return `/art/dish-${id}.webp`;
+  return `${BASE}art/dish-${id}.webp`;
 }
 
 export function drawable(image: HTMLImageElement): boolean {
@@ -84,8 +86,8 @@ export function loadArt(onProgress: (done: number, total: number) => void): { ar
     return image;
   };
 
-  const poses = Object.fromEntries(POSES.map((name) => [name, need(`/art/pose-${name}.webp`)])) as Art["poses"];
-  const sprites = Object.fromEntries(SPRITES.map((name) => [name, need(`/art/item-${name}.webp`)])) as Art["sprites"];
+  const poses = Object.fromEntries(POSES.map((name) => [name, need(`${BASE}art/pose-${name}.webp`)])) as Art["poses"];
+  const sprites = Object.fromEntries(SPRITES.map((name) => [name, need(`${BASE}art/item-${name}.webp`)])) as Art["sprites"];
   const art: Art = {
     play: need(SCENES.play),
     title: later(SCENES.title),

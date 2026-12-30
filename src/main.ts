@@ -289,6 +289,7 @@ function begin(next: Difficulty): void {
   mode = next;
   const seed = (Date.now() ^ Math.floor(Math.random() * 1e9)) >>> 0;
   sim = new Sim({ hard: next === "hard", fast, seed, tutorial: !store.learned() && !fast && params.get("tutorial") !== "0" });
+  sim.tempo = audio;
   ultBase = store.ultDodges();
   renderer.reset();
   shownScore = 0;
@@ -401,6 +402,8 @@ function handle(event: SimEvent, run: Sim): void {
         }
       } else if (event.first) {
         audio.warn(run.hard);
+        if (event.style === "cross") showBanner("交叉刀");
+        if (event.style === "storm") showBanner("乱刀，看空当");
         if (event.style === "mince") showBanner("剁剁剁，找空当");
         if (event.style === "chase") showBanner("追着你砍");
       }
@@ -409,14 +412,15 @@ function handle(event: SimEvent, run: Sim): void {
       audio.lock();
       break;
     case "strike":
-      if (event.kind !== "ult") audio.whoosh(event.style === "sweep");
+      audio.blade(event.index, event.of, event.lands, event.style === "sweep" ? (event.index % 2 ? -0.5 : 0.5) : lineX(event.line, 0.4), event.kind === "ult");
+      if (event.of > 2 && event.index === event.of - 1) fx.flashOut(0.2, "206, 230, 255");
       break;
     case "board": {
       const { to } = view.ends(event.line);
       const hit = event.kind === "normal" ? view.project(lineX(event.line, run.pos.y), run.pos.y) : to;
       fx.scar(event.line, event.kind === "ult");
-      fx.burst("glow", hit.x, hit.y, 9, { speed: 230 * px, size: 3.4 * px, color: "255, 190, 96", gravity: 420 });
-      fx.punch(event.kind === "ult" ? 1.5 : 0.55);
+      fx.burst("glow", hit.x, hit.y, event.of > 2 ? 5 : 11, { speed: 260 * px, size: 3.2 * px, color: "255, 196, 110", gravity: 420 });
+      fx.punch(event.kind === "ult" ? 1.6 : 0.55 + (event.index / Math.max(1, event.of)) * 0.4);
       if (event.kind === "ult") {
         audio.ultHit();
         fx.flashOut(0.4, "255, 150, 70");
@@ -444,6 +448,7 @@ function handle(event: SimEvent, run: Sim): void {
       fx.punch(1.5, event.kind === "ult" ? 0.12 : 0.085);
       fx.flashOut(0.42, "255, 96, 64");
       fx.zoomTo(tofu, 0.06);
+      audio.duck();
       renderer.press(-0.34);
       renderer.hurt = 0.9;
       audio.cut(Math.min(1, event.lost / 30));
@@ -670,6 +675,7 @@ function syncHud(run: Sim, dt: number): void {
     el.speech.style.top = `${Math.max(view.h * 0.155, face.y - 74 * view.px)}px`;
   }
   audio.setMood(run.hard, run.phaseIndex, run.fire);
+  audio.setBlades(run.blades);
 }
 
 function text(node: HTMLElement, value: string): void {
@@ -898,5 +904,5 @@ function must<T extends HTMLElement = HTMLElement>(selector: string): T {
 }
 
 if (params.get("debug") === "1") {
-  Object.assign(window, { __doufu: { sim: () => sim, screen: () => screen, renderer } });
+  Object.assign(window, { __doufu: { sim: () => sim, screen: () => screen, renderer, audio } });
 }

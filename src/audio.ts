@@ -1,8 +1,15 @@
+const D4 = 293.66;
+/** D major pentatonic from D4 up. Every blade in a flurry takes the next note. */
+const SCALE = [D4, 369.99, 440, 493.88, 587.33, 739.99, 880, 987.77, 1174.66];
+const BARS = 4;
+
 export class WorkshopAudio {
   private ctx: AudioContext | null = null;
   private master: GainNode | null = null;
   private comp: DynamicsCompressorNode | null = null;
   private musicGain: GainNode | null = null;
+  private timbre: BiquadFilterNode | null = null;
+  private room: ConvolverNode | null = null;
   private sfxGain: GainNode | null = null;
   private scheduler: number | null = null;
   private nextNoteTime = 0;
@@ -13,6 +20,8 @@ export class WorkshopAudio {
   private fireLevel = 0;
   private rush = false;
   private lastSlideAt = 0;
+  private energy = 0;
+  private noisePool: AudioBuffer | null = null;
   muted = false;
 
   async unlock(): Promise<void> {
@@ -39,7 +48,20 @@ export class WorkshopAudio {
       this.sfxGain = this.ctx.createGain();
       this.sfxGain.gain.value = 0.95;
 
-      this.musicGain.connect(this.comp);
+      this.timbre = this.ctx.createBiquadFilter();
+      this.timbre.type = "lowpass";
+      this.timbre.frequency.value = 2200;
+      this.timbre.Q.value = 0.4;
+
+      this.room = this.ctx.createConvolver();
+      this.room.buffer = this.hall(1.5);
+      const wet = this.ctx.createGain();
+      wet.gain.value = 0.5;
+      this.room.connect(wet);
+      wet.connect(this.comp);
+
+      this.musicGain.connect(this.timbre);
+      this.timbre.connect(this.comp);
       this.sfxGain.connect(this.comp);
       this.comp.connect(this.master);
       this.master.connect(this.ctx.destination);
@@ -63,6 +85,7 @@ export class WorkshopAudio {
   startMusic(): void {
     if (!this.ctx || this.scheduler !== null) return;
     this.step = 0;
+    this.energy = 0;
     this.nextNoteTime = this.ctx.currentTime + 0.04;
     this.scheduler = window.setInterval(() => this.pumpSchedule(), 25);
   }
@@ -90,11 +113,91 @@ export class WorkshopAudio {
     this.rush = on;
   }
 
+  /** How many blades are in the air. The band fills in as they pile up and thins out after. */
+  setBlades(count: number): void {
+    const want = count >= 8 ? 1 : count >= 4 ? 0.82 : count >= 2 ? 0.55 : count === 1 ? 0.12 : 0;
+    this.energy = Math.max(this.energy, want);
+  }
+
+  sixteenth(): number {
+    const bpm = (this.hard ? 126 : 112) + this.phase * 8 + (this.rush ? 14 : 0);
+    return 60 / bpm / 4;
+  }
+
+  wait(lead: number): number {
+    if (!this.running()) return 0;
+    const eighth = this.sixteenth() * 2;
+    const target = this.ctx!.currentTime + lead;
+    const base = this.nextNoteTime + (this.step % 2) * this.sixteenth();
+    return base + Math.ceil((target - base) / eighth - 1e-6) * eighth - target;
+  }
+
+  /** Pulls a sound that is a frame early or late onto the nearest sixteenth. */
+  private snap(at: number): number {
+    if (!this.running()) return at;
+    const step = this.sixteenth();
+    const near = this.nextNoteTime + Math.round((at - this.nextNoteTime) / step) * step;
+    return Math.abs(near - at) < 0.045 ? Math.max(this.ctx!.currentTime, near) : at;
+  }
+
+  private running(): boolean {
+    return this.ctx !== null && this.scheduler !== null && this.ctx.state === "running";
+  }
+
+  /** One blade: a rush of air, then a drum, a string and ringing steel as it lands. */
+  blade(index: number, of: number, lands: number, pan: number, ult = false): void {
+    if (!this.ctx || !this.sfxGain) return;
+    const now = this.ctx.currentTime;
+    const at = this.snap(now + lands);
+    const last = index === of - 1;
+    const out = this.panned(Math.max(-0.8, Math.min(0.8, pan)));
+    this.air(now, at - now + 0.05, of > 2 ? 0.16 : 0.26, out);
+    if (ult) {
+      this.energy = 1;
+      this.taiko(at, 0.95);
+      this.crash(at, 0.3, 1.5);
+      SCALE.slice(0, 7).forEach((f, i) => this.string(at + i * 0.016, f, 0.13, 1.4, out));
+      for (let i = 0; i < 6; i += 1) this.steel(at + i * 0.028, 1500 + i * 310, 0.05, out);
+      return;
+    }
+    if (of === 1) {
+      this.taiko(at, 0.5);
+      this.string(at, SCALE[0], 0.2, 1.1, out);
+      this.string(at + 0.012, SCALE[4], 0.09, 0.9, out);
+      this.steel(at, 1760, 0.085, out);
+      return;
+    }
+    const note = SCALE[Math.min(SCALE.length - 1, index + (of === 2 ? 2 : 1))];
+    this.taiko(at, last ? 0.62 : 0.3);
+    this.string(at, note, 0.17, 0.6, out);
+    this.steel(at, 1500 + index * 170, 0.05, out);
+    if (!last) return;
+    [SCALE[0], SCALE[2], SCALE[4], SCALE[6]].forEach((f, i) => this.string(at + i * 0.014, f, 0.11, 1.2, out));
+    this.crash(at, of > 2 ? 0.17 : 0.09, 0.9);
+  }
+
+  /** The band sinks under water for a moment when the tofu is hit. */
+  duck(): void {
+    if (!this.ctx || !this.timbre) return;
+    const now = this.ctx.currentTime;
+    this.timbre.frequency.cancelScheduledValues(now);
+    this.timbre.frequency.setTargetAtTime(260, now, 0.015);
+    this.timbre.frequency.setTargetAtTime(this.brightness(), now + 0.32, 0.12);
+  }
+
+  private level(): number {
+    return Math.min(1, this.energy + this.phase * 0.06 + this.fireLevel * 0.1 + (this.rush ? 0.16 : 0));
+  }
+
+  private brightness(): number {
+    return 1700 * 7 ** this.level();
+  }
+
   setTense(on: boolean): void {
     if (this.tense === on) return;
     this.tense = on;
     if (!this.ctx || !this.musicGain) return;
-    this.musicGain.gain.setTargetAtTime(on ? 0.24 : 0.36, this.ctx.currentTime, 0.07);
+    this.musicGain.gain.setTargetAtTime(on ? 0.3 : 0.36, this.ctx.currentTime, 0.05);
     if (on) {
       this.drone();
       this.heartbeat(this.ctx.currentTime);
@@ -338,14 +441,9 @@ export class WorkshopAudio {
   }
 
   comboWarn(): void {
-    this.setTense(true);
     this.tone(146.83, 0.26, 0.085, "sawtooth", 0, 196);
     this.tone(220, 0.2, 0.07, "triangle", 0.05, 293.66);
     if (this.ctx) this.gong(this.ctx.currentTime, 0.08, 0.45);
-  }
-
-  comboEnd(): void {
-    this.setTense(false);
   }
 
   ultWarn(): void {
@@ -361,7 +459,6 @@ export class WorkshopAudio {
   }
 
   ultHit(): void {
-    this.whoosh(true);
     this.chopBoard(true);
     if (this.ctx) this.gong(this.ctx.currentTime, 0.18, 0.85);
     this.tone(68, 0.48, 0.24, "sine", 0, 32);
@@ -422,68 +519,193 @@ export class WorkshopAudio {
 
   private pumpSchedule(): void {
     if (!this.ctx || !this.musicGain) return;
-    const ahead = 0.12;
-    while (this.nextNoteTime < this.ctx.currentTime + ahead) {
+    const now = this.ctx.currentTime;
+    if (now - this.nextNoteTime > 0.4) this.nextNoteTime = now + 0.02;
+    while (this.nextNoteTime < now + 0.12) {
       this.scheduleStep(this.step, this.nextNoteTime);
-      const stepSec = this.stepDuration();
-      this.nextNoteTime += stepSec;
-      this.step = (this.step + 1) % 32;
+      this.nextNoteTime += this.sixteenth();
+      this.step = (this.step + 1) % (16 * BARS);
+      this.energy = Math.max(0, this.energy - 1 / 20);
     }
-  }
-
-  private stepDuration(): number {
-    const baseBpm = this.hard ? 132 : 118;
-    const bpm = baseBpm + this.phase * 10 + this.fireLevel * 12 + (this.tense ? 14 : 0) + (this.rush ? 24 : 0);
-    return 60 / bpm / 2; // 8th notes
   }
 
   private scheduleStep(step: number, t: number): void {
-    if (!this.ctx || !this.musicGain) return;
+    if (!this.ctx || !this.musicGain || !this.timbre) return;
+    const beat = step % 16;
+    const bar = Math.floor(step / 16);
 
     if (this.tense) {
-      if (step % 4 === 0) this.heartbeat(t);
-      if (step % 2 === 1) this.shaker(t, 0.032);
-      if (step % 8 === 0) this.kick(t, 0.18);
-      if (step % 8 === 4) this.woodblock(t, 0.06, 680, false);
+      if (beat % 4 === 0) this.heartbeat(t);
+      if (beat % 2 === 0) this.shaker(t, 0.02 + (beat / 16) * 0.05);
       return;
     }
 
-    // D major pentatonic: D E F# A B
-    const melody = [
-      587.33, 0, 659.25, 739.99, 880.0, 0, 739.99, 659.25,
-      587.33, 0, 493.88, 587.33, 659.25, 0, 0, 0,
-      739.99, 0, 880.0, 987.77, 1174.66, 0, 987.77, 880.0,
-      739.99, 659.25, 587.33, 659.25, 587.33, 0, 0, 0,
-    ];
-    const bass = [146.83, 146.83, 123.47, 123.47, 164.81, 164.81, 110.0, 146.83];
-    const arp = [293.66, 369.99, 440.0, 587.33, 440.0, 369.99];
+    const level = this.level();
+    this.timbre.frequency.setTargetAtTime(this.brightness(), t, 0.06);
+    this.musicGain.gain.setTargetAtTime(0.27 + level * 0.19, t, 0.05);
 
-    // Driving rhythm section
-    if (step % 4 === 0) this.kick(t, this.hard ? 0.22 : 0.18);
-    if (step % 8 === 6 && (this.hard || this.phase >= 1)) this.kick(t, 0.12);
-    if (step % 4 === 2) this.woodblock(t, this.hard ? 0.065 : 0.052, 820 + (step % 8 === 2 ? 120 : 0), false);
-    if (this.hard || this.phase >= 1 || this.fireLevel > 0.35) {
-      this.shaker(t, step % 2 === 1 ? 0.028 : 0.016);
-    }
-    if (step % 8 === 7 && this.phase >= 2) this.woodblock(t, 0.04, 1120, false);
+    const root = [146.83, 123.47, 98.0, 110.0][bar];
+    const chord = [
+      [293.66, 440.0, 587.33, 739.99],
+      [246.94, 369.99, 493.88, 587.33],
+      [293.66, 392.0, 493.88, 587.33],
+      [277.18, 440.0, 554.37, 659.25],
+    ][bar];
 
-    // Bass groove
-    if (step % 4 === 0 || step % 4 === 2) {
-      const bf = bass[Math.floor(step / 4) % bass.length];
-      this.musicTone(bf, 0.22, step % 4 === 0 ? 0.095 : 0.065, "triangle", t);
-    }
-
-    // Plucked guzheng arpeggio
-    const af = arp[step % arp.length];
-    if (step % 2 === 0 || this.hard || this.fireLevel > 0.45) {
-      this.pluck(af * (this.fireLevel > 0.65 ? 1.5 : 1), 0.19, 0.048, t);
+    // One blade: a slow drum, a low string and the flute.
+    if (beat === 0) this.kick(t, 0.26);
+    if (beat === 8) this.kick(t, 0.16);
+    if (beat % 8 === 0) this.musicTone(root, 0.34, 0.12, "triangle", t);
+    if (beat % 4 === 2) this.pluck(chord[(beat >> 2) % 4], 0.3, 0.05, t);
+    const lead = [
+      587.33, 0, 0, 659.25, 739.99, 0, 880.0, 0,
+      739.99, 0, 0, 659.25, 587.33, 0, 493.88, 0,
+      587.33, 0, 0, 739.99, 987.77, 0, 880.0, 0,
+      659.25, 0, 554.37, 0, 659.25, 0, 0, 0,
+    ][step >> 1];
+    if (step % 2 === 0 && lead > 0) {
+      this.flute(lead, this.sixteenth() * 3.4, 0.055, t);
+      if (level > 0.6) this.flute(lead * 2, this.sixteenth() * 2.4, 0.022, t);
     }
 
-    // Bamboo flute lead
-    const mf = melody[step];
-    if (mf > 0) {
-      this.flute(mf, this.stepDuration() * 1.9, 0.058, t);
+    // Two or three: shaker, wood and a walking bass.
+    if (level > 0.3) {
+      this.shaker(t, beat % 4 === 2 ? 0.05 : beat % 2 === 0 ? 0.022 : 0.012);
+      if (beat === 4 || beat === 12) this.woodblock(t, 0.1, 820, false);
+      if (beat % 4 === 2) this.musicTone(root * (beat === 14 ? 1.5 : 1), 0.16, 0.1, "triangle", t);
     }
+    // A flurry: rolling drums and running strings.
+    if (level > 0.58) {
+      if ([3, 6, 10, 11, 14].includes(beat)) this.kick(t, beat === 6 || beat === 14 ? 0.24 : 0.14);
+      this.pluck(chord[[0, 2, 1, 3][beat % 4]] * 2, 0.12, beat % 4 === 0 ? 0.06 : 0.04, t);
+      if (beat % 2 === 0) this.growl(root, this.sixteenth() * 1.7, 0.085, t);
+    }
+    // The storm: snare cracks and chord stabs in threes.
+    if (level > 0.8) {
+      if (beat === 4 || beat === 12) this.snare(t, 0.2);
+      if ([0, 3, 6, 10, 12].includes(beat)) chord.forEach((f) => this.musicTone(f, 0.15, 0.045, "sawtooth", t));
+    }
+  }
+
+  private panned(pan: number): AudioNode {
+    const node = this.ctx!.createStereoPanner();
+    node.pan.value = pan;
+    node.connect(this.sfxGain!);
+    if (this.room) node.connect(this.room);
+    return node;
+  }
+
+  private envelope(t: number, attack: number, vol: number, dur: number, out: AudioNode): GainNode {
+    const gain = this.ctx!.createGain();
+    gain.gain.setValueAtTime(0.0001, t);
+    gain.gain.exponentialRampToValueAtTime(vol, t + attack);
+    gain.gain.exponentialRampToValueAtTime(0.0001, t + Math.max(attack + 0.02, dur));
+    gain.connect(out);
+    return gain;
+  }
+
+  private hiss(t: number, dur: number, type: BiquadFilterType, freq: number, q: number, out: AudioNode): BiquadFilterNode {
+    const ctx = this.ctx!;
+    if (!this.noisePool) {
+      this.noisePool = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate);
+      const data = this.noisePool.getChannelData(0);
+      for (let i = 0; i < data.length; i += 1) data[i] = Math.random() * 2 - 1;
+    }
+    const src = ctx.createBufferSource();
+    src.buffer = this.noisePool;
+    src.loop = true;
+    const filter = ctx.createBiquadFilter();
+    filter.type = type;
+    filter.frequency.value = freq;
+    filter.Q.value = q;
+    src.connect(filter);
+    filter.connect(out);
+    src.start(t, Math.random());
+    src.stop(t + dur + 0.03);
+    return filter;
+  }
+
+  private air(t: number, dur: number, vol: number, out: AudioNode): void {
+    const gain = this.envelope(t, dur * 0.8, vol, dur + 0.05, out);
+    const filter = this.hiss(t, dur + 0.05, "bandpass", 700, 1.6, gain);
+    filter.frequency.setValueAtTime(700, t);
+    filter.frequency.exponentialRampToValueAtTime(5200, t + dur);
+  }
+
+  private steel(t: number, freq: number, vol: number, out: AudioNode): void {
+    [1, 1.483, 2.32, 3.17].forEach((ratio, i) => {
+      const osc = this.ctx!.createOscillator();
+      const dur = 0.5 / (1 + i * 0.7);
+      osc.frequency.setValueAtTime(freq * ratio * 1.03, t);
+      osc.frequency.exponentialRampToValueAtTime(freq * ratio, t + 0.05);
+      osc.connect(this.envelope(t, 0.002, vol / (1 + i * 0.5), dur, out));
+      osc.start(t);
+      osc.stop(t + dur + 0.02);
+    });
+    this.hiss(t, 0.05, "highpass", 6500, 0.7, this.envelope(t, 0.002, vol * 1.6, 0.05, out));
+  }
+
+  private string(t: number, freq: number, vol: number, dur: number, out: AudioNode): void {
+    const osc = this.ctx!.createOscillator();
+    const filter = this.ctx!.createBiquadFilter();
+    osc.type = "sawtooth";
+    osc.frequency.setValueAtTime(freq * 1.018, t);
+    osc.frequency.exponentialRampToValueAtTime(freq, t + 0.06);
+    filter.type = "lowpass";
+    filter.frequency.setValueAtTime(Math.min(9000, freq * 13), t);
+    filter.frequency.exponentialRampToValueAtTime(freq * 1.6, t + dur * 0.6);
+    osc.connect(filter);
+    filter.connect(this.envelope(t, 0.003, vol, dur, out));
+    osc.start(t);
+    osc.stop(t + dur + 0.02);
+  }
+
+  private taiko(t: number, vol: number): void {
+    const out = this.panned(0);
+    const osc = this.ctx!.createOscillator();
+    osc.frequency.setValueAtTime(150, t);
+    osc.frequency.exponentialRampToValueAtTime(52, t + 0.11);
+    osc.connect(this.envelope(t, 0.003, vol, 0.42, out));
+    osc.start(t);
+    osc.stop(t + 0.45);
+    this.hiss(t, 0.07, "lowpass", 900, 0.6, this.envelope(t, 0.002, vol * 0.5, 0.07, out));
+  }
+
+  private crash(t: number, vol: number, dur: number): void {
+    this.hiss(t, dur, "highpass", 5200, 0.5, this.envelope(t, 0.004, vol, dur, this.panned(0)));
+  }
+
+  private growl(freq: number, dur: number, vol: number, t: number): void {
+    const osc = this.ctx!.createOscillator();
+    const filter = this.ctx!.createBiquadFilter();
+    osc.type = "sawtooth";
+    osc.frequency.value = freq / 2;
+    filter.type = "lowpass";
+    filter.frequency.setValueAtTime(900, t);
+    filter.frequency.exponentialRampToValueAtTime(180, t + dur);
+    osc.connect(filter);
+    filter.connect(this.envelope(t, 0.006, vol, dur, this.musicGain!));
+    osc.start(t);
+    osc.stop(t + dur + 0.02);
+  }
+
+  private snare(t: number, vol: number): void {
+    this.hiss(t, 0.13, "bandpass", 2100, 0.6, this.envelope(t, 0.002, vol, 0.13, this.musicGain!));
+  }
+
+  private hall(seconds: number): AudioBuffer {
+    const ctx = this.ctx!;
+    const buffer = ctx.createBuffer(2, Math.floor(ctx.sampleRate * seconds), ctx.sampleRate);
+    for (let c = 0; c < 2; c += 1) {
+      const data = buffer.getChannelData(c);
+      let smooth = 0;
+      for (let i = 0; i < data.length; i += 1) {
+        const k = i / data.length;
+        smooth += (Math.random() * 2 - 1 - smooth) * (0.75 - k * 0.55);
+        data[i] = smooth * (1 - k) ** 3.2;
+      }
+    }
+    return buffer;
   }
 
   private kick(t: number, vol: number): void {

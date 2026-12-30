@@ -26,7 +26,7 @@ function steer(sim: Sim, skill: Skill): void {
   if (sim.stunned) sim.slap();
   const box = bounds(sim.tofu);
   const half = (box.maxX - box.minX) / 2;
-  const seen = sim.slashes.filter((slash) => !slash.resolved && (slash.hold > 0 || slash.age > skill.react));
+  const seen = sim.slashes.filter((slash) => !slash.resolved && (slash.hold > 0 ? slash.style !== "storm" : slash.age > skill.react));
   const sweep = seen.find((slash) => slash.kind !== "normal");
   if (skill.jumps && sweep && sweep.telegraph + sweep.strike - sweep.age < 0.4) sim.jump();
   if (skill.jumps && sim.pins.some((pin) => !pin.judged && pin.y - sim.pos.y < 0.18)) sim.jump();
@@ -101,7 +101,25 @@ describe("run balance", () => {
         if (event.t === "pinWarn") styles.add("pin");
       }
     }
-    expect([...styles].sort()).toEqual(["chase", "chop", "mince", "pin", "sweep"]);
+    expect([...styles].sort()).toEqual(["chase", "chop", "cross", "mince", "pin", "storm", "sweep"]);
+  });
+});
+
+describe("tempo", () => {
+  it("lands the first blade of every attack on an eighth note", () => {
+    const sim = new Sim({ hard: false, seed: 21 });
+    let landed = 0;
+    for (let t = 0; t < 50 && !sim.over; t += DT) {
+      steer(sim, EXPERT);
+      sim.step(DT);
+      for (const event of sim.events.splice(0)) {
+        if (event.t !== "board" || event.index !== 0) continue;
+        const off = sim.elapsed % 0.25;
+        expect(Math.min(off, 0.25 - off)).toBeLessThan(DT * 2.5);
+        landed += 1;
+      }
+    }
+    expect(landed).toBeGreaterThan(8);
   });
 });
 

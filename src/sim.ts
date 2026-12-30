@@ -23,7 +23,7 @@ import {
 
 export type Difficulty = "easy" | "hard";
 export type Mood = "chop" | "happy" | "deflate" | "splat";
-export type SlashStyle = "chop" | "chase" | "mince" | "sweep";
+export type SlashStyle = "chop" | "cross" | "chase" | "mince" | "storm" | "sweep";
 export type ItemKind = "bean" | "gold" | "oil" | "scallion" | "bowl";
 export type TutorialStep = "move" | "dodge" | "jump" | "counter";
 
@@ -44,12 +44,23 @@ export type Slash = {
   struck: boolean;
   resolved: boolean;
   peakJump: number;
+  index: number;
+  of: number;
+};
+
+/** The music's clock. Every blade is launched so that it lands on this beat. */
+export type Tempo = {
+  sixteenth: () => number;
+  /** Seconds to add to `lead` so that it ends on an eighth note. */
+  wait: (lead: number) => number;
 };
 
 type Group = {
   id: number;
   kind: SlashKind;
   style: SlashStyle;
+  size: number;
+  added: number;
   left: number;
   hit: boolean;
   grazed: boolean;
@@ -77,8 +88,8 @@ export type SimEvent =
   | { t: "phase"; name: string }
   | { t: "warn"; kind: SlashKind; style: SlashStyle; first: boolean }
   | { t: "lock" }
-  | { t: "strike"; kind: SlashKind; style: SlashStyle; line: Line }
-  | { t: "board"; kind: SlashKind; line: Line }
+  | { t: "strike"; kind: SlashKind; style: SlashStyle; line: Line; index: number; of: number; lands: number }
+  | { t: "board"; kind: SlashKind; line: Line; index: number; of: number }
   | { t: "cut"; kind: SlashKind; chip: Point[]; lost: number }
   | { t: "graze"; streak: number; points: number }
   | { t: "dodge"; streak: number; points: number }
@@ -114,15 +125,15 @@ type Phase = {
 };
 
 const EASY: Phase[] = [
-  { name: "她抬刀了", until: 100, interval: 1.5, telegraph: 1.0, diagonal: 0 },
-  { name: "刀快一点", until: 200, interval: 1.2, telegraph: 0.82, diagonal: 0.28 },
-  { name: "斜着砍", until: 300, interval: 1.0, telegraph: 0.68, diagonal: 0.5 },
+  { name: "她抬刀了", until: 100, interval: 1.36, telegraph: 1.0, diagonal: 0 },
+  { name: "刀快一点", until: 200, interval: 1.08, telegraph: 0.82, diagonal: 0.28 },
+  { name: "斜着砍", until: 300, interval: 0.88, telegraph: 0.68, diagonal: 0.5 },
 ];
 
 const HARD: Phase[] = [
-  { name: "双刀", until: 100, interval: 1.24, telegraph: 0.8, diagonal: 0.16 },
-  { name: "交错", until: 200, interval: 1.0, telegraph: 0.66, diagonal: 0.5 },
-  { name: "连砍", until: 300, interval: 0.86, telegraph: 0.54, diagonal: 0.7 },
+  { name: "双刀", until: 100, interval: 1.12, telegraph: 0.8, diagonal: 0.16 },
+  { name: "交错", until: 200, interval: 0.88, telegraph: 0.66, diagonal: 0.5 },
+  { name: "连砍", until: 300, interval: 0.74, telegraph: 0.54, diagonal: 0.7 },
 ];
 
 export const EDGE = 0.9;
@@ -136,6 +147,8 @@ const RUSH_AT = 50;
 const LANES = [-0.8, -0.4, 0, 0.4, 0.8];
 const MOVE_SPEED = 3.4;
 const TAUNT_COOLDOWN = 5;
+const STRIKE = 0.08;
+const ULT_STRIKE = 0.12;
 
 export class Sim {
   readonly hard: boolean;
@@ -184,6 +197,13 @@ export class Sim {
   over = false;
 
   tutorial: TutorialStep | null = null;
+  tempo: Tempo = {
+    sixteenth: () => 0.125,
+    wait: (lead) => {
+      const at = this.elapsed + lead;
+      return Math.ceil(at / 0.25 - 1e-6) * 0.25 - at;
+    },
+  };
 
   private groups = new Map<number, Group>();
   private grazeStreak = 0;
@@ -226,6 +246,16 @@ export class Sim {
 
   get fireThreshold(): number {
     return this.hard ? 4 : 3;
+  }
+
+  /** Blades in the air right now. The light and the music both build on this. */
+  get blades(): number {
+    let most = 0;
+    for (const slash of this.slashes) {
+      if (slash.hold > 0.25) continue;
+      most = Math.max(most, slash.kind === "ult" ? 12 : slash.of);
+    }
+    return most;
   }
 
   get counterReady(): boolean {
@@ -397,7 +427,7 @@ export class Sim {
     if (this.elapsed >= this.beansAt) this.spawnBeans();
     if (this.elapsed >= this.treatAt) this.spawnTreat();
     if (this.mood !== "chop" || this.slashes.some((slash) => !slash.resolved) || this.pins.some((pin) => !pin.judged)) return;
-    if (this.elapsed < this.spawnAt) return;
+    if (this.elapsed < this.spawnAt || this.slow > 0) return;
     this.spawnAttack();
   }
 
@@ -422,6 +452,8 @@ export class Sim {
     const jumpSoon = this.canJumpWithin(0.55);
     if (this.elapsed > 6 && this.missStreak >= 1 && jumpSoon) options.push({ style: "sweep", weight: 2.4 });
     if (this.distance > 45 && this.canJumpWithin(1)) options.push({ style: "pin", weight: 1.5 });
+    if (this.distance > 32) options.push({ style: "cross", weight: this.phaseIndex === 0 ? 1.8 : 1.4 });
+    if (this.phaseIndex >= 2) options.push({ style: "storm", weight: 2.2 });
     if (this.phaseIndex >= 1) {
       options.push({ style: "chase", weight: 2.4 });
       options.push({ style: "mince", weight: 1.9 });
@@ -432,6 +464,8 @@ export class Sim {
     if (style === "pin") this.spawnPin();
     else if (style === "sweep") this.spawnSweeps("combo", this.hard ? 0.5 : 0.62, this.hard ? 4 : 3);
     else if (style === "mince") this.spawnMince(phase.telegraph * 1.3);
+    else if (style === "storm") this.spawnStorm(phase.telegraph * 1.35);
+    else if (style === "cross") this.spawnCross(phase.telegraph * 1.1);
     else if (style === "chase") this.spawnChase(phase.telegraph * 1.15);
     else this.spawnChop(phase);
   }
@@ -452,11 +486,12 @@ export class Sim {
 
   private openGroup(kind: SlashKind, style: SlashStyle, left: number, cancelOnHit = false): number {
     const id = this.nextId++;
-    this.groups.set(id, { id, kind, style, left, hit: false, grazed: false, jumped: false, cancelOnHit });
+    this.groups.set(id, { id, kind, style, size: left, added: 0, left, hit: false, grazed: false, jumped: false, cancelOnHit });
     return id;
   }
 
   private addSlash(group: number, kind: SlashKind, style: SlashStyle, line: Line, telegraph: number, extra: Partial<Slash> = {}): void {
+    const owner = this.groups.get(group);
     this.slashes.push({
       id: this.nextId++,
       group,
@@ -464,7 +499,7 @@ export class Sim {
       style,
       line,
       telegraph,
-      strike: kind === "ult" ? 0.2 : 0.14,
+      strike: kind === "ult" ? ULT_STRIKE : STRIKE,
       react: 0.34,
       lockAt: 0,
       locked: true,
@@ -474,8 +509,15 @@ export class Sim {
       struck: false,
       resolved: false,
       peakJump: 0,
+      index: owner ? owner.added++ : 0,
+      of: owner?.size ?? 1,
       ...extra,
     });
+  }
+
+  /** Waits just long enough for a blade with this telegraph to hit the board on the beat. */
+  private beat(telegraph: number, strike = STRIKE): number {
+    return this.tutorial ? 0 : Math.max(0, this.tempo.wait(telegraph + strike));
   }
 
   private aim(): number {
@@ -498,31 +540,66 @@ export class Sim {
       ? this.diagonal(through, (this.rng() > 0.5 ? 1 : -1) * (0.3 + this.rng() * 0.4))
       : vertical(through);
     const group = this.openGroup("normal", "chop", this.hard ? 2 : 1, true);
-    this.addSlash(group, "normal", "chop", line, telegraph);
+    const hold = this.beat(telegraph);
+    this.addSlash(group, "normal", "chop", line, telegraph, { hold });
     if (!this.hard) return;
     const [, second] = hardBladePair(through, this.halfWidth(), false);
-    this.addSlash(group, "normal", "chop", vertical(second), Math.max(0.52, telegraph - 0.08), { hold: 0.36 });
+    this.addSlash(group, "normal", "chop", vertical(second), telegraph, { hold: hold + this.tempo.sixteenth() * 2 });
+  }
+
+  /** Two diagonals through the tofu, one after the other. */
+  private spawnCross(telegraph: number): void {
+    const through = this.aim();
+    const slope = (0.34 + this.rng() * 0.3) * (this.rng() > 0.5 ? 1 : -1);
+    const group = this.openGroup("normal", "cross", 2, true);
+    const hold = this.beat(telegraph);
+    this.addSlash(group, "normal", "cross", this.diagonal(through, slope), telegraph, { hold });
+    this.addSlash(group, "normal", "cross", this.diagonal(through, -slope), telegraph + this.tempo.sixteenth(), { hold });
   }
 
   private spawnChase(telegraph: number): void {
     const group = this.openGroup("normal", "chase", 1);
     const lockAt = Math.max(0.3, telegraph - (this.hard ? 0.4 : 0.5));
-    this.addSlash(group, "normal", "chase", vertical(this.pos.x), lockAt + (this.hard ? 0.4 : 0.5), { lockAt, locked: false });
+    const total = lockAt + (this.hard ? 0.4 : 0.5);
+    const wait = this.beat(total);
+    this.addSlash(group, "normal", "chase", vertical(this.pos.x), total + wait, { lockAt: lockAt + wait, locked: false });
   }
 
   private spawnMince(telegraph: number): void {
     const gaps = [-0.4, 0, 0.4].filter((lane) => Math.abs(lane - this.pos.x) > 0.2);
-    const gap = gaps[Math.floor(this.rng() * gaps.length)] ?? 0;
+    const group = this.openGroup("normal", "mince", LANES.length - 1);
+    this.addVolley(group, "mince", this.pickGap(gaps), telegraph, this.beat(telegraph));
+  }
+
+  /** Two volleys back to back. The gap moves one lane over between them. */
+  private spawnStorm(telegraph: number): void {
+    const group = this.openGroup("normal", "storm", (LANES.length - 1) * 2);
+    const first = this.pickGap([-0.4, 0, 0.4].filter((lane) => Math.abs(lane - this.pos.x) < 0.7));
+    const second = first === 0 ? (this.rng() > 0.5 ? 0.4 : -0.4) : 0;
+    const hold = this.beat(telegraph);
+    const step = this.tempo.sixteenth();
+    this.addVolley(group, "storm", first, telegraph, hold);
+    const last = hold + telegraph + step * 3 + STRIKE;
+    const next = Math.max(4, Math.ceil(0.66 / step)) * step;
+    this.addVolley(group, "storm", second, next - 0.04, last - STRIKE + 0.04);
+  }
+
+  private pickGap(gaps: number[]): number {
+    return gaps[Math.floor(this.rng() * gaps.length)] ?? 0;
+  }
+
+  private addVolley(group: number, style: SlashStyle, gap: number, telegraph: number, hold: number): void {
     const cuts = LANES.filter((lane) => lane !== gap);
     if (this.rng() > 0.5) cuts.reverse();
-    const group = this.openGroup("normal", "mince", cuts.length);
-    cuts.forEach((lane, i) => this.addSlash(group, "normal", "mince", vertical(lane), telegraph + i * 0.11));
+    cuts.forEach((lane, i) => this.addSlash(group, "normal", style, vertical(lane), telegraph + i * this.tempo.sixteenth(), { hold }));
   }
 
   private spawnSweeps(kind: "combo" | "ult", telegraph: number, count: number): void {
     const group = this.openGroup(kind, "sweep", count);
+    const lead = telegraph + this.beat(telegraph, kind === "ult" ? ULT_STRIKE : STRIKE);
+    const gap = this.tempo.sixteenth() * 1.5;
     for (let i = 0; i < count; i += 1) {
-      this.addSlash(group, kind, "sweep", this.sweepLine(telegraph, i), telegraph + i * 0.17, { hold: 0 });
+      this.addSlash(group, kind, "sweep", this.sweepLine(lead, i), lead + i * gap);
     }
   }
 
@@ -685,7 +762,7 @@ export class Sim {
       }
       if (!slash.struck && slash.age >= slash.telegraph) {
         slash.struck = true;
-        this.events.push({ t: "strike", kind: slash.kind, style: slash.style, line: slash.line });
+        this.events.push({ t: "strike", kind: slash.kind, style: slash.style, line: slash.line, index: slash.index, of: slash.of, lands: slash.strike });
       }
       if (!slash.resolved && slash.age >= slash.telegraph + slash.strike) this.resolve(slash);
     }
@@ -699,7 +776,7 @@ export class Sim {
     group.left -= 1;
     const jumped = jumpClearsSlash(slash.kind, slash.peakJump) || (slash.kind === "combo" && group.jumped);
     if (jumped) group.jumped = true;
-    else this.events.push({ t: "board", kind: slash.kind, line: slash.line });
+    else this.events.push({ t: "board", kind: slash.kind, line: slash.line, index: slash.index, of: slash.of });
 
     if (!jumped && this.invulnerable <= 0 && this.counterT < 0) {
       const world = this.tofu.map((p) => ({ x: p.x + this.pos.x, y: p.y + this.pos.y }));

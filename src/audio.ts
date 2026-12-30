@@ -253,6 +253,78 @@ export class WorkshopAudio {
     this.tone(145, 0.26, 0.075, "square", 0.07, 92);
   }
 
+  bean(chain: number): void {
+    const scale = [587.33, 659.25, 739.99, 880, 987.77, 1174.66, 1318.51, 1479.98];
+    const f = scale[Math.min(scale.length - 1, Math.max(0, chain - 1))];
+    this.tone(f, 0.09, 0.06, "triangle", 0, f * 1.01);
+    this.tone(f * 2, 0.06, 0.018, "sine", 0.01);
+  }
+
+  gold(): void {
+    [987.77, 1318.51, 1760].forEach((f, i) => this.tone(f, 0.2, 0.055, "sine", i * 0.05));
+  }
+
+  treat(): void {
+    [659.25, 880, 1174.66].forEach((f, i) => this.tone(f, 0.16, 0.06, "triangle", i * 0.06));
+  }
+
+  aromaFull(): void {
+    [587.33, 739.99, 880, 1174.66, 1479.98].forEach((f, i) => this.tone(f, 0.26, 0.06, "triangle", i * 0.06));
+  }
+
+  leap(): void {
+    this.tone(240, 0.34, 0.12, "triangle", 0, 1180);
+    this.whoosh(true);
+  }
+
+  splat(): void {
+    this.noiseBurst(0.22, 0.34, 900, "lowpass");
+    this.noiseBurst(0.12, 0.2, 2600, "bandpass");
+    this.tone(180, 0.22, 0.3, "sine", 0, 46);
+    this.tone(760, 0.3, 0.05, "sine", 0.1, 260);
+    if (this.ctx) this.gong(this.ctx.currentTime, 0.08, 0.5);
+  }
+
+  slap(count: number): void {
+    this.noiseBurst(0.07, 0.24, 1500 + (count % 3) * 300, "bandpass");
+    this.tone(260 + Math.min(count, 16) * 26, 0.07, 0.11, "triangle", 0, 150);
+  }
+
+  shieldBreak(): void {
+    this.noiseBurst(0.2, 0.16, 4200, "highpass");
+    [2093, 2637, 3136, 1760].forEach((f, i) => this.tone(f, 0.16, 0.035, "sine", i * 0.025, f * 0.8));
+  }
+
+  pinRoll(): void {
+    this.noiseBurst(1, 0.09, 260, "lowpass");
+    for (let i = 0; i < 6; i += 1) this.tone(96 + i * 6, 0.1, 0.09, "sine", i * 0.14, 70);
+  }
+
+  pinHit(): void {
+    this.tone(120, 0.24, 0.24, "sine", 0, 50);
+    this.tone(420, 0.2, 0.07, "sine", 0.04, 180);
+  }
+
+  lock(): void {
+    this.tone(1244.5, 0.05, 0.07, "square", 0);
+    this.tone(1661, 0.08, 0.05, "triangle", 0.05);
+  }
+
+  taunt(): void {
+    this.tone(660, 0.1, 0.07, "triangle", 0, 880);
+    this.tone(520, 0.14, 0.07, "triangle", 0.12, 780);
+  }
+
+  star(index: number): void {
+    const f = [659.25, 880, 1174.66][index] ?? 1174.66;
+    this.tone(f, 0.3, 0.09, "triangle", 0);
+    this.tone(f * 2, 0.36, 0.035, "sine", 0.02);
+  }
+
+  tap(): void {
+    if (this.ctx) this.woodblock(this.ctx.currentTime, 0.09, 720, true);
+  }
+
   ember(level: number): void {
     const heat = Math.max(0.15, Math.min(1, level));
     this.noiseBurst(0.18 + heat * 0.14, 0.045 + heat * 0.05, 650 + heat * 900, "bandpass");

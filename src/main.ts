@@ -1,7 +1,9 @@
 import "./style.css";
 import { dishUrl, loadArt } from "./art";
 import { WorkshopAudio } from "./audio";
+import { setChildren } from "./dom";
 import { MARKUP } from "./markup";
+import { buzzDevice } from "./platform";
 import { Renderer } from "./render";
 import {
   ACHIEVEMENTS,
@@ -17,9 +19,9 @@ import {
   swipeStep,
   type DishId,
 } from "./rules";
-import { shareResult, type ShareRun } from "./share";
+import { bindPosterHost, shareResult, type ShareRun } from "./share";
 import { STUN_TIME, FLY_TIME, Sim, TRACK, type Difficulty, type SimEvent, type TutorialStep } from "./sim";
-import { store } from "./store";
+import { onPersistNotice, store } from "./store";
 import { View } from "./view";
 
 type Screen = "load" | "title" | "book" | "settings" | "play" | "pause" | "finale" | "result";
@@ -78,7 +80,6 @@ const params = new URLSearchParams(location.search);
 const fast = params.get("fast") === "1";
 
 const audio = new WorkshopAudio();
-audio.setMuted(store.muted());
 const view = new View();
 const { art, ready } = loadArt((done, total) => {
   el.loadBar.style.width = `${Math.round((done / total) * 100)}%`;
@@ -89,7 +90,7 @@ const fx = renderer.fx;
 let screen: Screen = "load";
 let mode: Difficulty = "easy";
 let sim: Sim | null = null;
-let sensitivity = store.sensitivity();
+let sensitivity = "normal" as ReturnType<typeof store.sensitivity>;
 let lastTs = 0;
 let slowSeconds = 0;
 let fpsTime = 0;
@@ -111,18 +112,36 @@ resize();
 window.addEventListener("resize", resize);
 bindMenus();
 bindPlay();
-syncSettings();
-renderTitle();
 requestAnimationFrame(frame);
+onPersistNotice((message) => toast(message));
+bindPosterHost({
+  toast,
+  show: (dataUrl, hint) => {
+    const img = must<HTMLImageElement>("#poster-img");
+    img.src = dataUrl;
+    must("#poster-hint").textContent = hint;
+    must("#poster").classList.remove("hidden");
+  },
+});
 
-void Promise.all([ready, document.fonts?.load('40px "Ma Shan Zheng"', "豆腐西施").catch(() => undefined)]).then(
+void Promise.all([
+  ready,
+  store.init(),
+  document.fonts && document.fonts.load
+    ? document.fonts.load('40px "Ma Shan Zheng"', "豆腐西施").catch(() => undefined)
+    : Promise.resolve(),
+]).then(
   () => {
+    sensitivity = store.sensitivity();
+    audio.setMuted(store.muted());
+    syncSettings();
+    renderTitle();
     setScreen("title");
     const auto = params.get("autostart");
     if (auto === "easy" || auto === "hard") begin(auto);
   },
   () => {
-    el.loadText.textContent = "有几张图没下载下来，换个网络再试";
+    el.loadText.textContent = "有几张图没准备好，点下面再试一次";
     el.loadRetry.classList.remove("hidden");
   },
 );
@@ -147,6 +166,7 @@ function bindMenus(): void {
   must("#share").addEventListener("click", () => {
     if (lastRun) void shareResult(lastRun, lastRun.won ? art.kiss : art.fail);
   });
+  must("#poster-close").addEventListener("click", () => must("#poster").classList.add("hidden"));
   el.loadRetry.addEventListener("click", () => location.reload());
   for (const button of document.querySelectorAll("[data-close]")) button.addEventListener("click", () => setScreen("title"));
   for (const box of document.querySelectorAll("[data-sens-box]")) {
@@ -756,12 +776,14 @@ function finish(won: boolean): void {
   };
 
   must("#result").dataset.won = won ? "1" : "0";
+  stage.dataset.ending = won ? "win" : "fail";
   must("#grade").textContent = dishName(percent, won);
   must<HTMLImageElement>("#dish").src = dishUrl(mainDish(percent, won));
   must("#stars").dataset.stars = String(stars);
   must("#record").classList.toggle("show", record);
-  must("#facts").replaceChildren(
-    ...[
+  setChildren(
+    must("#facts"),
+    [
       [`${percent.toFixed(0)}%`, "剩下"],
       [String(run.beans), "黄豆"],
       [String(run.counters), "糊脸"],
@@ -772,7 +794,8 @@ function finish(won: boolean): void {
       const small = document.createElement("small");
       strong.textContent = value;
       small.textContent = label;
-      item.append(strong, small);
+      item.appendChild(strong);
+      item.appendChild(small);
       return item;
     }),
   );
@@ -836,9 +859,10 @@ function renderTitle(): void {
 
 function renderBook(): void {
   const owned = store.dishes();
-  must("#dishes").replaceChildren(
-    ...DISHES.map((dish) => {
-      const has = owned.includes(dish.id);
+  setChildren(
+    must("#dishes"),
+    DISHES.map((dish) => {
+      const has = owned.indexOf(dish.id) >= 0;
       const card = document.createElement("div");
       card.className = has ? "dish" : "dish locked";
       const img = document.createElement("img");
@@ -848,21 +872,25 @@ function renderBook(): void {
       name.textContent = has ? dish.name : "？？？";
       const hint = document.createElement("small");
       hint.textContent = dish.hint;
-      card.append(img, name, hint);
+      card.appendChild(img);
+      card.appendChild(name);
+      card.appendChild(hint);
       return card;
     }),
   );
   const done = store.achievements();
   must("#achieve-count").textContent = `${done.length}/${ACHIEVEMENTS.length}`;
-  must("#achieves").replaceChildren(
-    ...ACHIEVEMENTS.map((item) => {
+  setChildren(
+    must("#achieves"),
+    ACHIEVEMENTS.map((item) => {
       const row = document.createElement("li");
-      row.className = done.includes(item.id) ? "on" : "";
+      row.className = done.indexOf(item.id) >= 0 ? "on" : "";
       const name = document.createElement("b");
       name.textContent = item.name;
       const hint = document.createElement("span");
       hint.textContent = item.hint;
-      row.append(name, hint);
+      row.appendChild(name);
+      row.appendChild(hint);
       return row;
     }),
   );
@@ -894,7 +922,7 @@ function pick<T>(items: readonly T[]): T {
 }
 
 function buzz(ms: number): void {
-  navigator.vibrate?.(ms);
+  buzzDevice(ms);
 }
 
 function must<T extends HTMLElement = HTMLElement>(selector: string): T {

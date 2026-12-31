@@ -1,3 +1,5 @@
+import { recordFrom } from "./dom";
+import { XHS } from "./platform";
 import type { DishId } from "./rules";
 
 export type PoseName =
@@ -28,7 +30,7 @@ export type Art = {
   sprites: Record<SpriteName, HTMLImageElement>;
 };
 
-const BASE = import.meta.env.BASE_URL;
+const BASE = XHS ? "./" : import.meta.env.BASE_URL;
 
 const SCENES = {
   play: `${BASE}art/play.jpg`,
@@ -86,8 +88,8 @@ export function loadArt(onProgress: (done: number, total: number) => void): { ar
     return image;
   };
 
-  const poses = Object.fromEntries(POSES.map((name) => [name, need(`${BASE}art/pose-${name}.webp`)])) as Art["poses"];
-  const sprites = Object.fromEntries(SPRITES.map((name) => [name, need(`${BASE}art/item-${name}.webp`)])) as Art["sprites"];
+  const poses = recordFrom(POSES, (name) => need(`${BASE}art/pose-${name}.webp`));
+  const sprites = recordFrom(SPRITES, (name) => need(`${BASE}art/item-${name}.webp`));
   const art: Art = {
     play: need(SCENES.play),
     title: later(SCENES.title),
@@ -105,9 +107,7 @@ export function loadArt(onProgress: (done: number, total: number) => void): { ar
 function fetchImage(image: HTMLImageElement, src: string, retries = 3): Promise<void> {
   return new Promise((resolve, reject) => {
     let left = retries;
-    image.onload = () => {
-      image.decode().then(resolve, () => resolve());
-    };
+    image.onload = () => resolve();
     image.onerror = () => {
       if (left <= 0) {
         reject(new Error(src));

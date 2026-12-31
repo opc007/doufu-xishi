@@ -6,7 +6,9 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc && vite build",
+    "build:xhs": "tsc && XHS=1 vite build && node scripts/pack-xhs.mjs",
     "preview": "vite preview",
+    "preview:xhs": "vite preview --outDir dist-xhs",
     "test": "vitest run"
   },
   "devDependencies": {

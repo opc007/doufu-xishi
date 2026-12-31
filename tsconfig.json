@@ -4,6 +4,9 @@
     "module": "esnext",
     "lib": ["ES2023", "DOM"],
     "types": ["vite/client"],
+    "paths": {
+      "@game-share": ["./src/share.ts"]
+    },
     "allowArbitraryExtensions": true,
     "skipLibCheck": true,
 

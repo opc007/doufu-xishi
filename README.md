@@ -4,6 +4,8 @@
 
 在线试玩：https://doufu-xishi.apps.grok.bot
 
+小红书小工具包用 `npm run build:xhs` 生成，产物在 `packages/doufu-xishi-xhs.zip`。网页版构建和线上地址不受影响。
+
 ## 怎么玩
 
 | 动作 | 手机 | 电脑 |
@@ -46,6 +48,7 @@ npm run dev
 npm test
 npm run build
 npm run preview
+npm run build:xhs
 ```
 
 `src/sim.test.ts` 里有一个反应时间 0.22 秒的机器人，每种难度各打 40 局，用来守住难度。改数值后先跑它。

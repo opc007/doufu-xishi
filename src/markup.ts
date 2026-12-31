@@ -117,6 +117,11 @@ export const MARKUP = `
       </section>
 
       <div class="toast" id="toast"></div>
+      <div class="poster hidden" id="poster">
+        <img id="poster-img" alt="成绩图" />
+        <p id="poster-hint">可以截图保存这张成绩图</p>
+        <button class="ghost" id="poster-close" type="button">关闭</button>
+      </div>
     </div>
   </div>
 `;

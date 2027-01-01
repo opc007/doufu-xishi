@@ -52,7 +52,7 @@ require("./kwaiOpenApi/kwai-base.js");
 require("./kwaiOpenApi/kwai-render.js");
 require("./kwaiOpenApi/kwai-storage.js");
 // require("./kwaiOpenApi/kwai-file.js");
-// require("./kwaiOpenApi/kwai-media.js");
+require("./kwaiOpenApi/kwai-media.js");
 require("./kwaiOpenApi/kwai-device.js");
 // require("./kwaiOpenApi/kwai-open.js");
 // require("./kwaiOpenApi/kwai-record.js");

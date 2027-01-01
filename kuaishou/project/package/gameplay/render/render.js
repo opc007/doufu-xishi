@@ -134,116 +134,259 @@
     return { art: art2, ready: Promise.all(jobs).then(() => void 0) };
   }
 
-  // src/audio.ts
+  // src/audio.ts — 预渲染静态音频，保留原拍子与触发点
+  function audioSrc(name) {
+    return "res/Audio/" + name + ".mp3";
+  }
+  function playSfxFile(name) {
+    const media = globalThis.KwaiMedia;
+    if (media && media.Audio && typeof media.Audio.playSfx === "function") {
+      media.Audio.playSfx(audioSrc(name));
+      return;
+    }
+    try {
+      const el = new Audio(audioSrc(name));
+      el.play().catch(() => void 0);
+    } catch (e) {
+    }
+  }
+  function playBgmFile(name) {
+    const media = globalThis.KwaiMedia;
+    if (media && media.Audio && typeof media.Audio.playBgm === "function") {
+      media.Audio.playBgm(audioSrc(name));
+      return;
+    }
+    try {
+      if (!playBgmFile.el) playBgmFile.el = new Audio();
+      const el = playBgmFile.el;
+      el.loop = true;
+      if (el.__src !== name) {
+        el.__src = name;
+        el.src = audioSrc(name);
+      }
+      el.play().catch(() => void 0);
+    } catch (e) {
+    }
+  }
+  function stopBgmFile() {
+    const media = globalThis.KwaiMedia;
+    if (media && media.Audio && typeof media.Audio.stopBgm === "function") {
+      media.Audio.stopBgm();
+      return;
+    }
+    if (playBgmFile.el) {
+      playBgmFile.el.pause();
+    }
+  }
   var WorkshopAudio = class {
     constructor() {
       __publicField(this, "muted", false);
       __publicField(this, "hard", false);
       __publicField(this, "phase", 0);
       __publicField(this, "rush", false);
+      __publicField(this, "tense", false);
+      __publicField(this, "blades", 0);
+      __publicField(this, "musicOn", false);
+      __publicField(this, "startedAt", 0);
+      __publicField(this, "lastSlideAt", 0);
+      __publicField(this, "currentBgm", "");
     }
     async unlock() {
     }
     setMuted(muted) {
       this.muted = muted;
+      const media = globalThis.KwaiMedia;
+      if (media && media.Audio) {
+        media.Audio.setBgmEnabled(!muted);
+        media.Audio.setSfxEnabled ? media.Audio.setSfxEnabled(!muted) : (media.Audio._settings && (media.Audio._settings.sfxEnabled = !muted));
+      }
+      if (muted) stopBgmFile();
+      else if (this.musicOn) this.syncBgm(true);
     }
     startMusic() {
+      this.musicOn = true;
+      this.startedAt = now();
+      this.syncBgm(true);
     }
     stopMusic() {
+      this.musicOn = false;
+      this.tense = false;
+      this.rush = false;
+      this.currentBgm = "";
+      stopBgmFile();
     }
     setMood(hard, phase, _fire = 0) {
       this.hard = hard;
       this.phase = phase;
+      if (this.musicOn) this.syncBgm();
     }
     setRush(on) {
       this.rush = on;
+      if (this.musicOn) this.syncBgm();
     }
-    setBlades(_count) {
+    setBlades(count) {
+      this.blades = count;
+      if (this.musicOn) this.syncBgm();
     }
     sixteenth() {
       const bpm = (this.hard ? 126 : 112) + this.phase * 8 + (this.rush ? 14 : 0);
       return 60 / bpm / 4;
     }
-    wait(_lead) {
-      return 0;
+    wait(lead) {
+      if (!this.musicOn) return 0;
+      const eighth = this.sixteenth() * 2;
+      const elapsed = (now() - this.startedAt) / 1e3;
+      const target = elapsed + lead;
+      const base = Math.floor(elapsed / eighth) * eighth;
+      return Math.max(0, base + Math.ceil((target - base) / eighth - 1e-6) * eighth - target);
     }
-    blade(..._args) {
+    sfx(name) {
+      if (!this.muted) playSfxFile(name);
+    }
+    bgmName() {
+      if (this.tense) return "bgm-tense";
+      const band = this.blades >= 8 ? 8 : this.blades >= 3 ? 3 : 0;
+      return "bgm-" + (this.hard ? "hard" : "easy") + "-p" + Math.max(0, Math.min(2, this.phase)) + (this.rush ? "-rush" : "") + "-b" + band;
+    }
+    syncBgm(force = false) {
+      if (!this.musicOn || this.muted) return;
+      const name = this.bgmName();
+      if (!force && name === this.currentBgm) return;
+      this.currentBgm = name;
+      playBgmFile(name);
+    }
+    blade(index, of, lands, _pan, ult = false) {
+      const delay = Math.max(0, lands) * 1e3;
+      const fire = () => {
+        if (ult) this.sfx("blade-ult");
+        else if (of <= 1) this.sfx("blade-1");
+        else if (of === 2) this.sfx(index === 0 ? "blade-2a" : "blade-2b");
+        else this.sfx(index === 0 ? "blade-3a" : index === of - 1 ? "blade-3c" : "blade-3b");
+      };
+      if (delay < 16) fire();
+      else setTimeout(fire, delay);
     }
     duck() {
     }
-    setTense(_on) {
+    setTense(on) {
+      this.tense = !!on;
+      if (this.musicOn) this.syncBgm(true);
     }
-    slide(_speed) {
+    slide(speed) {
+      if (speed < 0.14) return;
+      const t = now();
+      if (t - this.lastSlideAt < 55) return;
+      this.lastSlideAt = t;
+      this.sfx("slide");
     }
-    warn(_heavy = false) {
+    warn(heavy = false) {
+      this.sfx(heavy ? "warn-heavy" : "warn");
     }
-    whoosh(_strong = false) {
+    whoosh(strong = false) {
+      this.sfx(strong ? "whoosh-strong" : "whoosh");
     }
-    chopBoard(_heavy = false) {
+    chopBoard(heavy = false) {
+      this.sfx(heavy ? "chop-heavy" : "chop");
     }
     cut(_size) {
+      this.sfx("cut");
     }
-    graze(_streak = 1) {
+    graze(streak = 1) {
+      this.sfx("graze-" + Math.min(7, Math.max(1, streak)));
     }
     perfectJump() {
+      this.sfx("perfect-jump");
     }
     jump() {
+      this.sfx("jump");
     }
     land() {
+      this.sfx("land");
     }
     phaseBell() {
+      this.sfx("phase-bell");
     }
-    laugh(_big = false) {
+    laugh(big = false) {
+      this.sfx(big ? "laugh-big" : "laugh");
     }
     blast() {
+      this.sfx("blast");
     }
     rage() {
+      this.sfx("rage");
     }
-    bean(_chain) {
+    bean(chain) {
+      this.sfx("bean-" + Math.min(8, Math.max(1, chain)));
     }
     gold() {
+      this.sfx("gold");
     }
     treat() {
+      this.sfx("treat");
     }
     aromaFull() {
+      this.sfx("aroma-full");
     }
     leap() {
+      this.sfx("leap");
     }
     splat() {
+      this.sfx("splat");
     }
     slap(_count) {
+      this.sfx("slap");
     }
     shieldBreak() {
+      this.sfx("shield-break");
     }
     pinRoll() {
+      this.sfx("pin-roll");
     }
     pinHit() {
+      this.sfx("pin-hit");
     }
     lock() {
+      this.sfx("lock");
     }
     taunt() {
+      this.sfx("taunt");
     }
-    star(_index) {
+    star(index) {
+      this.sfx("star-" + Math.min(2, Math.max(0, index)));
     }
     tap() {
+      this.sfx("tap");
     }
     ember(_level) {
+      this.sfx("ember");
     }
     deflate() {
+      this.sfx("deflate");
     }
     comboWarn() {
+      this.sfx("combo-warn");
     }
     ultWarn() {
+      this.setTense(true);
+      this.sfx("ult-warn");
     }
     ultHit() {
+      this.sfx("ult-hit");
+      this.setTense(false);
     }
     smash() {
+      this.sfx("smash");
     }
     kiss() {
+      this.sfx("kiss");
     }
     fail() {
+      this.stopMusic();
+      this.sfx("fail");
     }
     win() {
+      this.stopMusic();
+      this.sfx("win");
     }
   };
 
@@ -3278,17 +3421,22 @@
     if (!sim || screen !== "play" && screen !== "pause") return;
     const top = topSafe();
     ctx.save();
-    roundRect(ctx, 14, top, 92, 52, 14);
-    ctx.fillStyle = "rgba(28, 12, 6, 0.62)";
+    const percentLabel = sim.percent.toFixed(0) + "%";
+    ctx.font = "24px " + FONT;
+    const cardW = Math.max(118, 28 + ctx.measureText("\u8C46\u8150").width + 10 + ctx.measureText(percentLabel).width);
+    const cardX = 16;
+    const cardH = 58;
+    roundRect(ctx, cardX, top, cardW, cardH, 14);
+    ctx.fillStyle = sim.percent < 30 ? "rgba(142, 28, 14, 0.86)" : "rgba(28, 12, 6, 0.72)";
     ctx.fill();
     ctx.fillStyle = "#f3d7b0";
     ctx.font = "13px " + FONT;
     ctx.textAlign = "left";
     ctx.textBaseline = "alphabetic";
-    ctx.fillText("\u8C46\u8150", 26, top + 18);
+    ctx.fillText("\u8C46\u8150", cardX + 14, top + 20);
     ctx.fillStyle = sim.percent < 30 ? "#ff8f6b" : "#fff4dc";
     ctx.font = "24px " + FONT;
-    ctx.fillText(sim.percent.toFixed(0) + "%", 26, top + 42);
+    ctx.fillText(percentLabel, cardX + 14, top + 46);
     ctx.textAlign = "center";
     ctx.fillStyle = "#fff4dc";
     ctx.font = "30px " + FONT;
@@ -3339,18 +3487,24 @@
       ctx.textAlign = "center";
       ctx.fillText(speech, sx + tw / 2, sy + 23);
     }
-    if (sim.tutorial) {
-      roundRect(ctx, 24, view.h * 0.62, view.w - 48, 64, 16);
-      ctx.fillStyle = "rgba(20, 8, 4, 0.72)";
+    if (sim.tutorial && screen === "play") {
+      const tofu = renderer.tofuPoint(sim);
+      const boxH = 64;
+      let boxY = Math.max(top + 86, view.h * 0.34);
+      if (tofu.y - 36 < boxY + boxH && tofu.y + 36 > boxY) {
+        boxY = Math.max(top + 86, tofu.y - boxH - 28);
+      }
+      roundRect(ctx, 24, boxY, view.w - 48, boxH, 16);
+      ctx.fillStyle = "rgba(255, 246, 226, 0.96)";
       ctx.fill();
-      ctx.fillStyle = "#fff1d2";
+      ctx.fillStyle = "#2a120a";
       ctx.font = "18px " + FONT;
       ctx.textAlign = "center";
-      ctx.fillText(LESSONS[sim.tutorial], view.w / 2, view.h * 0.62 + 28);
-      hits.push({ id: "skip", x: view.w / 2 - 48, y: view.h * 0.62 + 34, w: 96, h: 26 });
-      ctx.fillStyle = "#ffd27a";
+      ctx.fillText(LESSONS[sim.tutorial], view.w / 2, boxY + 28);
+      hits.push({ id: "skip", x: view.w / 2 - 48, y: boxY + 34, w: 96, h: 26 });
+      ctx.fillStyle = "#8a4a22";
       ctx.font = "15px " + FONT;
-      ctx.fillText("\u8DF3\u8FC7\u6559\u5B66", view.w / 2, view.h * 0.62 + 52);
+      ctx.fillText("\u8DF3\u8FC7\u6559\u5B66", view.w / 2, boxY + 52);
     }
     if (sim.stunned && sim.counterT < FLY_TIME + STUN_TIME - 0.25) {
       ctx.textAlign = "center";
@@ -3842,6 +3996,21 @@
       base.onHide(() => {
         if (screen === "play") setScreen("pause");
         audio.stopMusic();
+      });
+    }
+    if (base && typeof base.onShow === "function") {
+      base.onShow(() => {
+        if (screen === "play") {
+          void audio.unlock().then(() => audio.startMusic());
+        }
+      });
+    }
+    if (typeof document !== "undefined") {
+      document.addEventListener("visibilitychange", () => {
+        if (document.hidden) {
+          if (screen === "play") setScreen("pause");
+          audio.stopMusic();
+        }
       });
     }
     startLoad();

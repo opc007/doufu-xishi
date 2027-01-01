@@ -9,6 +9,10 @@ lerna-debug.log*
 
 node_modules
 dist
+shared-audio/wav
+tools/audio.js
+douyin/.douyin-interact-bridge-cli
+
 dist-ssr
 *.local
 

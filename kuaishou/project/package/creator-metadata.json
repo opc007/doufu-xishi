@@ -27,7 +27,7 @@
       "format": "HTML",
       "origin": "https://github.com/opc007/doufu-xishi main 7f8eebc",
       "rights": "项目属于 opc li / opc007。素材来源与授权待创作者确认。",
-      "changes": "新增 Yoola 入口；菜单和 HUD 改为画布；存储、图片、离屏画布、振动、分享改接平台封装。音乐和音效尚未预渲染。"
+      "changes": "新增 Yoola 入口；菜单和 HUD 改为画布；存储、图片、离屏画布、振动、分享改接平台封装。音乐和音效已按原网页 audio.ts 离线渲染为静态 MP3 并接入。"
     }
   },
   "ai": {
@@ -52,7 +52,7 @@
   "acceptance": {
     "local": {
       "status": "passed",
-      "evidence": "本地预览点击：标题进入简单模式，拖动豆腐，暂停，继续，等到结算，再来一局。截图在 /workspace/doufu-xishi-yoola/shots/。"
+      "evidence": "本地移动端视口预览：标题进入简单/困难模式，拖动、跳跃、反击、暂停后继续、切后台、结算与再来一局。音频文件可加载。百分比卡片完整显示，暂停继续后教程框不再盖住豆腐。"
     },
     "platform": {
       "status": "pending",
@@ -68,7 +68,7 @@
     }
   },
   "knownLimitations": [
-    "音乐和音效尚未预渲染成音频文件，当前无声，但保留了拍子计算。",
+    "未填写正式 appid，当前仍是占位值 <APPID>。",
     "未在快手真机验证。",
     "未接入激励视频和添加桌面。",
     "平台展示图由标题图裁切，尚未单独设计。"
@@ -80,5 +80,5 @@
     }
   ],
   "migrationNotice": "HTML 转换会尽量保留原玩法、美术和存档，但不同运行环境可能产生差异，不能保证完全一致。AI 会完成转换、自测并修复发现的问题；转换效果仍需你亲自试玩确认，重点检查操作、画面、声音、存档和流畅度。未经你确认，只能标记为待创作者验收；本地通过不代表平台或真机通过。",
-  "sourcePackageFingerprint": "c610f3502d8dcac32e14df82a544921f185b21061414f36e59d16ccfb0941229"
+  "sourcePackageFingerprint": "d19bae667c0b9903fea9cd646b1b1a56aabaeac62ad647e4a128d65d256d2b5c"
 }

@@ -1,0 +1,197 @@
+<!doctype html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <title>豆腐西施音频离线渲染</title>
+  </head>
+  <body>
+    <script type="module">
+      import { WorkshopAudio } from "/audio.js";
+
+      const SAMPLE_RATE = 44100;
+
+      function rms(buffer) {
+        let sum = 0;
+        let n = 0;
+        for (let c = 0; c < buffer.numberOfChannels; c += 1) {
+          const data = buffer.getChannelData(c);
+          for (let i = 0; i < data.length; i += 1) {
+            sum += data[i] * data[i];
+            n += 1;
+          }
+        }
+        return Math.sqrt(sum / Math.max(1, n));
+      }
+
+      function trimSilence(buffer, threshold = 0.003) {
+        const ch = buffer.getChannelData(0);
+        let start = 0;
+        let end = ch.length - 1;
+        while (start < ch.length && Math.abs(ch[start]) < threshold) start += 1;
+        while (end > start && Math.abs(ch[end]) < threshold) end -= 1;
+        if (end <= start) return buffer;
+        start = Math.max(0, start - Math.floor(buffer.sampleRate * 0.008));
+        end = Math.min(ch.length - 1, end + Math.floor(buffer.sampleRate * 0.05));
+        const length = Math.max(1, end - start + 1);
+        const out = new AudioBuffer({
+          length,
+          numberOfChannels: buffer.numberOfChannels,
+          sampleRate: buffer.sampleRate,
+        });
+        for (let c = 0; c < buffer.numberOfChannels; c += 1) {
+          out.copyToChannel(buffer.getChannelData(c).subarray(start, end + 1), c);
+        }
+        return out;
+      }
+
+      async function withOffline(seconds, build) {
+        const frames = Math.max(1, Math.ceil(SAMPLE_RATE * seconds));
+        const offline = new OfflineAudioContext(2, frames, SAMPLE_RATE);
+        const Orig = window.AudioContext;
+        window.AudioContext = function () {
+          return offline;
+        };
+        try {
+          const audio = new WorkshopAudio();
+          await audio.unlock();
+          audio.ctx.resume = async () => {};
+          await build(audio, offline);
+          return await offline.startRendering();
+        } finally {
+          window.AudioContext = Orig;
+        }
+      }
+
+      function scheduleLoop(audio, seconds) {
+        audio.step = 0;
+        audio.energy = 0;
+        audio.nextNoteTime = 0.02;
+        const blades = audio._renderBlades || 0;
+        while (audio.nextNoteTime < seconds) {
+          audio.setBlades(blades);
+          audio.scheduleStep(audio.step, audio.nextNoteTime);
+          audio.nextNoteTime += audio.sixteenth();
+          audio.step = (audio.step + 1) % 64;
+        }
+      }
+
+      window.exportAudioBank = async function exportAudioBank() {
+        const jobs = [];
+        const sfx = [
+          ["tap", (a) => a.tap(), 0.3],
+          ["slide", (a) => { a.lastSlideAt = -1; a.slide(0.8); }, 0.3],
+          ["warn", (a) => a.warn(false), 0.4],
+          ["warn-heavy", (a) => a.warn(true), 0.4],
+          ["whoosh", (a) => a.whoosh(false), 0.5],
+          ["whoosh-strong", (a) => a.whoosh(true), 0.6],
+          ["chop", (a) => a.chopBoard(false), 0.5],
+          ["chop-heavy", (a) => a.chopBoard(true), 0.6],
+          ["cut", (a) => a.cut(0.7), 0.5],
+          ["graze-1", (a) => a.graze(1), 0.5],
+          ["graze-2", (a) => a.graze(2), 0.5],
+          ["graze-3", (a) => a.graze(3), 0.5],
+          ["graze-4", (a) => a.graze(4), 0.5],
+          ["graze-5", (a) => a.graze(5), 0.5],
+          ["graze-6", (a) => a.graze(6), 0.5],
+          ["graze-7", (a) => a.graze(7), 0.5],
+          ["perfect-jump", (a) => a.perfectJump(), 0.7],
+          ["jump", (a) => a.jump(), 0.4],
+          ["land", (a) => a.land(), 0.3],
+          ["phase-bell", (a) => a.phaseBell(), 0.8],
+          ["laugh", (a) => a.laugh(false), 0.7],
+          ["laugh-big", (a) => a.laugh(true), 0.9],
+          ["blast", (a) => a.blast(), 0.7],
+          ["rage", (a) => a.rage(), 0.6],
+          ["bean-1", (a) => a.bean(1), 0.3],
+          ["bean-2", (a) => a.bean(2), 0.3],
+          ["bean-3", (a) => a.bean(3), 0.3],
+          ["bean-4", (a) => a.bean(4), 0.3],
+          ["bean-5", (a) => a.bean(5), 0.3],
+          ["bean-6", (a) => a.bean(6), 0.3],
+          ["bean-7", (a) => a.bean(7), 0.3],
+          ["bean-8", (a) => a.bean(8), 0.3],
+          ["gold", (a) => a.gold(), 0.6],
+          ["treat", (a) => a.treat(), 0.6],
+          ["aroma-full", (a) => a.aromaFull(), 0.8],
+          ["leap", (a) => a.leap(), 0.7],
+          ["splat", (a) => a.splat(), 0.8],
+          ["slap", (a) => a.slap(1), 0.3],
+          ["shield-break", (a) => a.shieldBreak(), 0.5],
+          ["pin-roll", (a) => a.pinRoll(), 1.3],
+          ["pin-hit", (a) => a.pinHit(), 0.5],
+          ["lock", (a) => a.lock(), 0.3],
+          ["taunt", (a) => a.taunt(), 0.5],
+          ["star-0", (a) => a.star(0), 0.6],
+          ["star-1", (a) => a.star(1), 0.6],
+          ["star-2", (a) => a.star(2), 0.6],
+          ["ember", (a) => a.ember(0.8), 0.6],
+          ["deflate", (a) => a.deflate(), 0.7],
+          ["combo-warn", (a) => a.comboWarn(), 0.8],
+          ["ult-warn", (a) => a.ultWarn(), 1.5],
+          ["ult-hit", (a) => a.ultHit(), 0.9],
+          ["smash", (a) => a.smash(), 0.6],
+          ["kiss", (a) => a.kiss(), 0.8],
+          ["fail", (a) => a.fail(), 1.3],
+          ["win", (a) => a.win(), 1.6],
+          ["blade-1", (a) => a.blade(0, 1, 0.02, 0, false), 1.1],
+          ["blade-2a", (a) => a.blade(0, 2, 0.02, -0.3, false), 0.8],
+          ["blade-2b", (a) => a.blade(1, 2, 0.02, 0.3, false), 1.1],
+          ["blade-3a", (a) => a.blade(0, 3, 0.02, -0.4, false), 0.7],
+          ["blade-3b", (a) => a.blade(1, 3, 0.02, 0, false), 0.7],
+          ["blade-3c", (a) => a.blade(2, 3, 0.02, 0.4, false), 1.1],
+          ["blade-ult", (a) => a.blade(0, 1, 0.02, 0, true), 1.5],
+        ];
+
+        for (const [name, play, seconds] of sfx) {
+          const rendered = await withOffline(seconds, async (audio) => play(audio));
+          let buffer = trimSilence(rendered);
+          if (rms(buffer) < 1e-5) buffer = rendered;
+          if (rms(buffer) < 1e-6) throw new Error("silent " + name);
+          jobs.push({ name, buffer });
+          console.log("sfx", name, buffer.duration.toFixed(3));
+        }
+
+        const specs = [];
+        for (const hard of [false, true]) {
+          for (const phase of [0, 1, 2]) {
+            for (const rush of [false, true]) {
+              for (const blades of [0, 3, 8]) {
+                specs.push({ hard, phase, rush, blades, tense: false });
+              }
+            }
+          }
+        }
+        specs.push({ hard: false, phase: 0, rush: false, blades: 0, tense: true });
+
+        for (const spec of specs) {
+          const bpm = (spec.hard ? 126 : 112) + spec.phase * 8 + (spec.rush ? 14 : 0);
+          const seconds = spec.tense ? 4 : (60 / bpm) * 16;
+          const name = spec.tense
+            ? "bgm-tense"
+            : `bgm-${spec.hard ? "hard" : "easy"}-p${spec.phase}${spec.rush ? "-rush" : ""}-b${spec.blades}`;
+          const rendered = await withOffline(seconds + 0.05, async (audio) => {
+            audio.setMood(spec.hard, spec.phase, spec.blades >= 8 ? 0.8 : 0);
+            audio.setRush(spec.rush);
+            audio.setTense(spec.tense);
+            audio._renderBlades = spec.blades;
+            audio.scheduler = 1;
+            scheduleLoop(audio, seconds);
+          });
+          const length = Math.floor(rendered.sampleRate * seconds);
+          const loop = new AudioBuffer({
+            length,
+            numberOfChannels: rendered.numberOfChannels,
+            sampleRate: rendered.sampleRate,
+          });
+          for (let c = 0; c < rendered.numberOfChannels; c += 1) {
+            loop.copyToChannel(rendered.getChannelData(c).subarray(0, length), c);
+          }
+          if (rms(loop) < 1e-5) throw new Error("silent " + name);
+          jobs.push({ name, buffer: loop });
+          console.log("bgm", name, loop.duration.toFixed(3));
+        }
+        return jobs;
+      };
+    </script>
+  </body>
+</html>

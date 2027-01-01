@@ -1,0 +1,568 @@
+{
+  "name": "ks-yoola-devkit",
+  "version": "0.0.20",
+  "bundledAt": "2026-12-13",
+  "sourceUrl": "https://p4-ad.adbkwai.com/kcdn/cdn-kcdn113616/yoola-skill/ks-yoola-skill.zip",
+  "versionCheckUrl": "https://p4-ad.adbkwai.com/kcdn/cdn-kcdn113616/yoola-skill/skill-version.json",
+  "instructions": "PLATFORM.md",
+  "files": [
+    {
+      "path": "PLATFORM.md",
+      "upstreamPath": "SKILL.md",
+      "sha256": "12c23b976aefc8695eb478e05bf163dd03d0b10bb55d81239500b06cd3f7b575",
+      "upstreamSha256": "67423839b491c06ec63f07ac483dff3c4a2883f97a06cc79456a80d98564f404"
+    },
+    {
+      "path": "Template/game.js",
+      "upstreamPath": "Template/game.js",
+      "sha256": "670d67f15ecc982cbeaed5480237ceb84c08ac01c44214a9d9ccdfd9ecb66055"
+    },
+    {
+      "path": "Template/game.json",
+      "upstreamPath": "Template/game.json",
+      "sha256": "f235cc0484bd46af41ec4f2dc5cf9a07e83f291ac43648596aa4bc715dc25ac9"
+    },
+    {
+      "path": "Template/index.html",
+      "upstreamPath": "Template/index.html",
+      "sha256": "c2354c4d700245e7b57995758ae27b48dd03e34c631955dce6ea428ecf41d929"
+    },
+    {
+      "path": "Template/kwaiOpenApi/kwai-ad.js",
+      "upstreamPath": "Template/kwaiOpenApi/kwai-ad.js",
+      "sha256": "5fec9620b5635d6f3d856fb79269b74e5655e9a0126aa529569ee91ed3b26fbe"
+    },
+    {
+      "path": "Template/kwaiOpenApi/kwai-base.js",
+      "upstreamPath": "Template/kwaiOpenApi/kwai-base.js",
+      "sha256": "d3302c52fc20de031590c176ceb7a5f179cc04666e87177f1b1a2cceaab8ed26"
+    },
+    {
+      "path": "Template/kwaiOpenApi/kwai-commonuse.js",
+      "upstreamPath": "Template/kwaiOpenApi/kwai-commonuse.js",
+      "sha256": "7293117e1c97317f2911fcdd6be31995fc94f55df5280d5fe657737615f01aba"
+    },
+    {
+      "path": "Template/kwaiOpenApi/kwai-data-analysis.js",
+      "upstreamPath": "Template/kwaiOpenApi/kwai-data-analysis.js",
+      "sha256": "7f2e98cc3d66685c99f1ac77e5db3d9c551abca789caae8933642e55865a418c"
+    },
+    {
+      "path": "Template/kwaiOpenApi/kwai-device.js",
+      "upstreamPath": "Template/kwaiOpenApi/kwai-device.js",
+      "sha256": "8052aef7f559cc3404855a4a29b927a3ce142eb3a1d676101dba91c91e40305b"
+    },
+    {
+      "path": "Template/kwaiOpenApi/kwai-file.js",
+      "upstreamPath": "Template/kwaiOpenApi/kwai-file.js",
+      "sha256": "de1ec486fd26914eae964f10fa3350b91e2b800424a17f2ffc0fb0505667933c"
+    },
+    {
+      "path": "Template/kwaiOpenApi/kwai-game-community.js",
+      "upstreamPath": "Template/kwaiOpenApi/kwai-game-community.js",
+      "sha256": "279d5ed80103accf5087873f3e5b8ba29af2aab9d397a7eb414985ef68cd6fbe"
+    },
+    {
+      "path": "Template/kwaiOpenApi/kwai-login.js",
+      "upstreamPath": "Template/kwaiOpenApi/kwai-login.js",
+      "sha256": "34345e4ad14898ca729d94f4813d5379f273df78731b59853f43c820aacf2ce1"
+    },
+    {
+      "path": "Template/kwaiOpenApi/kwai-media.js",
+      "upstreamPath": "Template/kwaiOpenApi/kwai-media.js",
+      "sha256": "075a100223c05b6664db6c2fe269dff9bbf0a86d4be183555b1327254376dbde"
+    },
+    {
+      "path": "Template/kwaiOpenApi/kwai-network.js",
+      "upstreamPath": "Template/kwaiOpenApi/kwai-network.js",
+      "sha256": "d7e3675d7e744b54f2843b12b44aff3de80aafeb0f18fb2a68317f7a30106be4"
+    },
+    {
+      "path": "Template/kwaiOpenApi/kwai-official.js",
+      "upstreamPath": "Template/kwaiOpenApi/kwai-official.js",
+      "sha256": "2572c54dbbd80a9de112572730ed8f2fc2f688b8c2bd5a3fb63a64096d1587f4"
+    },
+    {
+      "path": "Template/kwaiOpenApi/kwai-open.js",
+      "upstreamPath": "Template/kwaiOpenApi/kwai-open.js",
+      "sha256": "8d4d47b7e63033cc0e6e8906cd431e136f57f1980674048ad0e5538b6c051184"
+    },
+    {
+      "path": "Template/kwaiOpenApi/kwai-record.js",
+      "upstreamPath": "Template/kwaiOpenApi/kwai-record.js",
+      "sha256": "bee89079bd411ffc1d334141bb8b29ce00ff5208fe9c03b86ddccc5b5155da05"
+    },
+    {
+      "path": "Template/kwaiOpenApi/kwai-render.js",
+      "upstreamPath": "Template/kwaiOpenApi/kwai-render.js",
+      "sha256": "11e5233ebc7dac3633a20dee13a03b3909484d2e8bbecf0c7a877ebb3728c1c5"
+    },
+    {
+      "path": "Template/kwaiOpenApi/kwai-repost.js",
+      "upstreamPath": "Template/kwaiOpenApi/kwai-repost.js",
+      "sha256": "fb92dacb226864d1adcc8b1fa694bf5d1fb740cfb237d62f64a55aa873664087"
+    },
+    {
+      "path": "Template/kwaiOpenApi/kwai-shortcut.js",
+      "upstreamPath": "Template/kwaiOpenApi/kwai-shortcut.js",
+      "sha256": "5f2acb44dac7b7025a83d7ceb930e421dffd9e6918f6ddb47668345da14f130d"
+    },
+    {
+      "path": "Template/kwaiOpenApi/kwai-siderbar.js",
+      "upstreamPath": "Template/kwaiOpenApi/kwai-siderbar.js",
+      "sha256": "b15b8b0fda6dbbe5b97c6623e2e99b6ab4f31ce571ecc03a9701c78a977e6566"
+    },
+    {
+      "path": "Template/kwaiOpenApi/kwai-storage.js",
+      "upstreamPath": "Template/kwaiOpenApi/kwai-storage.js",
+      "sha256": "d4047804fed35a0d3153839517fc2f67f471ef6faa210443ecdc12658d630422"
+    },
+    {
+      "path": "Template/kwaiOpenApi/kwai-subpackage.js",
+      "upstreamPath": "Template/kwaiOpenApi/kwai-subpackage.js",
+      "sha256": "cccf92a75753d50d0f609415cf95b02b88adad230d9eb65486ac708aa88255eb"
+    },
+    {
+      "path": "Template/kwaiOpenApi/kwai-ui.js",
+      "upstreamPath": "Template/kwaiOpenApi/kwai-ui.js",
+      "sha256": "be7870488a991192d3db7af943e3886d262145f6a781674f156c42f597d478d8"
+    },
+    {
+      "path": "Template/kwaiStandard/core/aigc-init.js",
+      "upstreamPath": "Template/kwaiStandard/core/aigc-init.js",
+      "sha256": "4cbef87f63604c44585cdba02e4b5e2d065d9923d382fac7a972706c49cdd132"
+    },
+    {
+      "path": "Template/kwaiStandard/core/kshelper.js",
+      "upstreamPath": "Template/kwaiStandard/core/kshelper.js",
+      "sha256": "772c60b882856ff73a2907f242cb761ba34895d19ddfd280b848df836904955e"
+    },
+    {
+      "path": "Template/kwaiStandard/core/kwai-ad-config.js",
+      "upstreamPath": "Template/kwaiStandard/core/kwai-ad-config.js",
+      "sha256": "a503dccd6881dd8cdc2fe6c512392c283e5c8e17d932ca658893bc7181f8b34e"
+    },
+    {
+      "path": "Template/kwaiStandard/core/kwai-event-bus.js",
+      "upstreamPath": "Template/kwaiStandard/core/kwai-event-bus.js",
+      "sha256": "17e9c85cb6d5b17711a766b36614741b4b5790c5e28cfba7ce7737735239437b"
+    },
+    {
+      "path": "Template/kwaiStandard/engines/ks-adapter.js",
+      "upstreamPath": "Template/kwaiStandard/engines/ks-adapter.js",
+      "sha256": "f88c7894781839fde59770ec70484b967b80f2ded81e331d5cba8fd99826eca6"
+    },
+    {
+      "path": "Template/kwaiStandard/engines/spine-fx.js",
+      "upstreamPath": "Template/kwaiStandard/engines/spine-fx.js",
+      "sha256": "64d14c9a388ca9e49be1766fe498a425f84f83d76224951177d71e816b95873f"
+    },
+    {
+      "path": "Template/kwaiStandard/engines/spine38.js",
+      "upstreamPath": "Template/kwaiStandard/engines/spine38.js",
+      "sha256": "71d2d4ab966b776768570f788693220e3d25ff6be321faf62ff58d8834a6fa39"
+    },
+    {
+      "path": "Template/kwaiStandard/loaders/resource-loader.js",
+      "upstreamPath": "Template/kwaiStandard/loaders/resource-loader.js",
+      "sha256": "1e2e1e13305b7cd8a872a16d6a82100b007b537fd21f09235b3f9370d1dc3285"
+    },
+    {
+      "path": "Template/kwaiStandard/loaders/resource-manifest.js",
+      "upstreamPath": "Template/kwaiStandard/loaders/resource-manifest.js",
+      "sha256": "d9189f4f806f432aa33e3681d295122a8001edef34a65b451cace619a4d449fd"
+    },
+    {
+      "path": "Template/kwaiStandard/loaders/subpackage-loader.js",
+      "upstreamPath": "Template/kwaiStandard/loaders/subpackage-loader.js",
+      "sha256": "6295c6437b896850c5cf1a8e5ab60db2ead15b3761d38cfa5704fdb184e92b44"
+    },
+    {
+      "path": "Template/kwaiStandard/main.js",
+      "upstreamPath": "Template/kwaiStandard/main.js",
+      "sha256": "6334ea2d2ff64689251ba776bde5106af9557e93aa89726595d6c0864f451dd4"
+    },
+    {
+      "path": "Template/kwaiStandard/manager/game-logger.js",
+      "upstreamPath": "Template/kwaiStandard/manager/game-logger.js",
+      "sha256": "9ca9c328cc0a8f25909ef566978f35653f0b5e9e83d340f8a0b63c2705194b83"
+    },
+    {
+      "path": "Template/kwaiadapter.js",
+      "upstreamPath": "Template/kwaiadapter.js",
+      "sha256": "22542a5274ee2702bb68aef193d430d20312627dfb1d1c35787c8ae701fb67b5"
+    },
+    {
+      "path": "Template/project.config.json",
+      "upstreamPath": "Template/project.config.json",
+      "sha256": "cb40162f50cb5c2f23278b613ba00bba1921af4fe7d652527bde55fa9bb2c355"
+    },
+    {
+      "path": "Template/res/README.md",
+      "upstreamPath": "Template/res/README.md",
+      "sha256": "f99ef1d2382923258f4ec25823aedbe00db20619a8986bf8e650516c9995b81d"
+    },
+    {
+      "path": "Template/res/spine/README.md",
+      "upstreamPath": "Template/res/spine/README.md",
+      "sha256": "27159a521d6fc5abe9828103bda00f3af6c2bbdeb44ac391404bd1e9a7d20276"
+    },
+    {
+      "path": "Template/subpackages/subpackage1/game.js",
+      "upstreamPath": "Template/subpackages/subpackage1/game.js",
+      "sha256": "1f61d58d71dc56e6217292c4e7f4ca9264d348dcfc6ecc93c57a677a50494feb"
+    },
+    {
+      "path": "Template/subpackages/subpackage2/game.js",
+      "upstreamPath": "Template/subpackages/subpackage2/game.js",
+      "sha256": "1b12b70c8dee13e8be3c9c766caf3f48d53adbe0916d60a28883d321825991ae"
+    },
+    {
+      "path": "Template/yoola-assets/yoola-assets.json",
+      "upstreamPath": "Template/yoola-assets/yoola-assets.json",
+      "sha256": "f2577f8c73f9909fbb99775b8168c46f481e6dc42ee9355327445f99f74a781d"
+    },
+    {
+      "path": "VERSION.txt",
+      "upstreamPath": "VERSION.txt",
+      "sha256": "739d67c61fc394c1044dd0e19fa570f7af3dd144ec34477c2ccc1fe398431560",
+      "upstreamSha256": "64cbd39a7f9d47aed3d34adcc958f814c26e13b5cde19b2ddbc329ac16e58a94"
+    },
+    {
+      "path": "config/aigc-context.template.json",
+      "upstreamPath": "config/aigc-context.template.json",
+      "sha256": "bf9ba6c15c8cecf6327547a37ac28560d05cad6dad965fd1e94966ec2f7605d6"
+    },
+    {
+      "path": "config/update-config.json",
+      "upstreamPath": "config/update-config.json",
+      "sha256": "f4fb3c1920083aa2b25e4972e5b5b246f4b271a4741b85367acc7e6e31132c01",
+      "upstreamSha256": "9c93af09bb71060c6e28975751afc161e9d25faa01678989300256852e7e5086"
+    },
+    {
+      "path": "references/ad-placement-guide.md",
+      "upstreamPath": "references/ad-placement-guide.md",
+      "sha256": "bb98fc54ad5d101428ddca1ce7a21e823a3c0b7b9342590fe07b345d1a38b77a"
+    },
+    {
+      "path": "references/art-delivery.md",
+      "upstreamPath": "references/art-delivery.md",
+      "sha256": "6b5746ddda3dfff15dcaff7e800a8d1b542d27316d4b8ed741d16850c506ab39"
+    },
+    {
+      "path": "references/creator-delivery-format.md",
+      "upstreamPath": "references/creator-delivery-format.md",
+      "sha256": "106985730a147e0cfc1fd3d0f22894aa9cc08820abc0563329e5d7b5174a22d1"
+    },
+    {
+      "path": "references/engine-package-guide.md",
+      "upstreamPath": "references/engine-package-guide.md",
+      "sha256": "836177066abd4aba0a58c5f463239572f881737a49d7ff3bf0e038eb55dbe4db"
+    },
+    {
+      "path": "references/image-spec.md",
+      "upstreamPath": "references/image-spec.md",
+      "sha256": "367b9093c0079ef363108d87ed34828117fa157f4f2f6a52fdb8fa95884022ea"
+    },
+    {
+      "path": "references/js-runtime.md",
+      "upstreamPath": "references/js-runtime.md",
+      "sha256": "522e436d14669039ce46cfd61f3aef0371ff002504210d86661c86cd91e9ad9f"
+    },
+    {
+      "path": "references/kwai-api/KwaiAPI-index.md",
+      "upstreamPath": "references/kwai-api/KwaiAPI-index.md",
+      "sha256": "7be634036f2853c57526b3c417a89184ca252e5ab747b4b517d9a1fee4b5c99e"
+    },
+    {
+      "path": "references/kwai-api/ad/rewarded-ad.md",
+      "upstreamPath": "references/kwai-api/ad/rewarded-ad.md",
+      "sha256": "7698df55727a48e3600ca656b0a304fe60f2194d8a60f06b72d6236b1769a775"
+    },
+    {
+      "path": "references/kwai-api/base/lifecycle.md",
+      "upstreamPath": "references/kwai-api/base/lifecycle.md",
+      "sha256": "fbff9c296ee45f3b5197652e20f6099b4cf2fd0bbba024bdf80dd7df98edb84f"
+    },
+    {
+      "path": "references/kwai-api/base/system.md",
+      "upstreamPath": "references/kwai-api/base/system.md",
+      "sha256": "88f6c1a54b2078fe738e5688881e7bf63b37d8da1ee46a1e925bfea7ab801737"
+    },
+    {
+      "path": "references/kwai-api/base/touch.md",
+      "upstreamPath": "references/kwai-api/base/touch.md",
+      "sha256": "02f2467008cfd8369213f22b7971dcade077e8aca971c3881a98636bd5e8ee14"
+    },
+    {
+      "path": "references/kwai-api/commonuse/commonuse.md",
+      "upstreamPath": "references/kwai-api/commonuse/commonuse.md",
+      "sha256": "b5824d544a2ddcb3ef6b25e312ec214132926e6b193ef5748db0917740657b31"
+    },
+    {
+      "path": "references/kwai-api/data-analysis/data-analysis.md",
+      "upstreamPath": "references/kwai-api/data-analysis/data-analysis.md",
+      "sha256": "de6d9f66b168d91fa068ebcebe31707632b9c7a7d2432e73d3ed65b5bc282266"
+    },
+    {
+      "path": "references/kwai-api/device/accelerometer.md",
+      "upstreamPath": "references/kwai-api/device/accelerometer.md",
+      "sha256": "10ba469f425185a5d8f75232754e777aaeeb9ae7924a0d76a99af60688b579bd"
+    },
+    {
+      "path": "references/kwai-api/device/compass.md",
+      "upstreamPath": "references/kwai-api/device/compass.md",
+      "sha256": "5e5955763da69bb2ec60d7d0ccf339db75434cfc6b3d3a3fd4fd45901ffbe5c8"
+    },
+    {
+      "path": "references/kwai-api/device/gyroscope.md",
+      "upstreamPath": "references/kwai-api/device/gyroscope.md",
+      "sha256": "9eb077d21d5d3fc58921633e2be059ab48499f7b2fd3efc65156a31bcc766040"
+    },
+    {
+      "path": "references/kwai-api/device/keyboard.md",
+      "upstreamPath": "references/kwai-api/device/keyboard.md",
+      "sha256": "7f72e724fac229bc4d9c224f5a89d741cb39199e55ace77366001cdd26652382"
+    },
+    {
+      "path": "references/kwai-api/device/memory-warning.md",
+      "upstreamPath": "references/kwai-api/device/memory-warning.md",
+      "sha256": "a9a8a065cf2685092f058398989452a532f94adf12731eae5125458d0e653f8c"
+    },
+    {
+      "path": "references/kwai-api/device/motion.md",
+      "upstreamPath": "references/kwai-api/device/motion.md",
+      "sha256": "a387df0cd4dfc341c090a44e255fdb5c91f84c9f791d8f81963a3d30b7669da3"
+    },
+    {
+      "path": "references/kwai-api/device/vibrate.md",
+      "upstreamPath": "references/kwai-api/device/vibrate.md",
+      "sha256": "26a61173a331e36cd119b4b73e4b350b6fbe587439cb5bdd05f71d7eabfa7245"
+    },
+    {
+      "path": "references/kwai-api/file/file.md",
+      "upstreamPath": "references/kwai-api/file/file.md",
+      "sha256": "ac3bc307fd92cd071ee53662962ecdb0328b6b100f7f134aa1dd2cc007c26e3d"
+    },
+    {
+      "path": "references/kwai-api/game-community/game-community.md",
+      "upstreamPath": "references/kwai-api/game-community/game-community.md",
+      "sha256": "37cdbeae149fd266e0766c92e877424cf9ae04e5c198d9b520d3127d6c61864e"
+    },
+    {
+      "path": "references/kwai-api/interface/interact.md",
+      "upstreamPath": "references/kwai-api/interface/interact.md",
+      "sha256": "4d855cf0f71619562ab713c8906399de9fbf2359b2fbd8af1b8199739cc61e3f"
+    },
+    {
+      "path": "references/kwai-api/interface/menu.md",
+      "upstreamPath": "references/kwai-api/interface/menu.md",
+      "sha256": "40f49399c802e0cd7b637b28a7863e4a64de9a255728d3942689b22244aaeca9"
+    },
+    {
+      "path": "references/kwai-api/media/audio.md",
+      "upstreamPath": "references/kwai-api/media/audio.md",
+      "sha256": "aeedbb61e0fca5e0c9ec63d4fa549d5e0591f679ec5d5a93ddc2322f3a1aba9b"
+    },
+    {
+      "path": "references/kwai-api/media/image.md",
+      "upstreamPath": "references/kwai-api/media/image.md",
+      "sha256": "0f42072ff4f9016ec7d52a15d1c5c82a85c03906c5364df8b9134748774e2bbf"
+    },
+    {
+      "path": "references/kwai-api/media/video.md",
+      "upstreamPath": "references/kwai-api/media/video.md",
+      "sha256": "ef3e52deedbccce91337e91319cea15537b728206cd94541b97a37d4f9b002e1"
+    },
+    {
+      "path": "references/kwai-api/network/download.md",
+      "upstreamPath": "references/kwai-api/network/download.md",
+      "sha256": "37deef187d85e9538c8bd7ac1e5c2fed40fb96f8e4496ba5fea7cf4f20739679"
+    },
+    {
+      "path": "references/kwai-api/official/official.md",
+      "upstreamPath": "references/kwai-api/official/official.md",
+      "sha256": "3c0dfcde7f73c202d66387a146d229781c9f2aa1ee2a7e774891ca40cdee00f7"
+    },
+    {
+      "path": "references/kwai-api/open/auth.md",
+      "upstreamPath": "references/kwai-api/open/auth.md",
+      "sha256": "89b0860cda3aa2a8e5a7f22d525515f27770ec293a936f761b3d363d083f7406"
+    },
+    {
+      "path": "references/kwai-api/open/feed-subscribe.md",
+      "upstreamPath": "references/kwai-api/open/feed-subscribe.md",
+      "sha256": "09050a005951dd2f4b7e9ab217f6a85125ca6a01bcd164bfa42d483496670b73"
+    },
+    {
+      "path": "references/kwai-api/open/login.md",
+      "upstreamPath": "references/kwai-api/open/login.md",
+      "sha256": "fb5db234b89739529f0fc696bdfe809d79e37f64d7c79f3aba4ea13018f20e40"
+    },
+    {
+      "path": "references/kwai-api/open/user-info.md",
+      "upstreamPath": "references/kwai-api/open/user-info.md",
+      "sha256": "ebfde9e44df204807cf2c83ec0436f3289668a3f5e0efc9c030e119518fc8b27"
+    },
+    {
+      "path": "references/kwai-api/record/record.md",
+      "upstreamPath": "references/kwai-api/record/record.md",
+      "sha256": "0edfe5aeeae144156e56cc85fb89a1028d6232a971ae8431313cf0536537a848"
+    },
+    {
+      "path": "references/kwai-api/render/canvas.md",
+      "upstreamPath": "references/kwai-api/render/canvas.md",
+      "sha256": "b88a7924390f53184c929b999357cced9a1d4091613af36f53322fb5dbfeb101"
+    },
+    {
+      "path": "references/kwai-api/render/font.md",
+      "upstreamPath": "references/kwai-api/render/font.md",
+      "sha256": "4cb16491a138364a2289c8fe437d4a591f2ec3ac1c93d1edf3a56c23edebffbe"
+    },
+    {
+      "path": "references/kwai-api/render/frame-rate.md",
+      "upstreamPath": "references/kwai-api/render/frame-rate.md",
+      "sha256": "e4b4d8ecd1d3bfbb6e37e0d0b11c6cc764c4e87bf72ac6979426d5183d597c6e"
+    },
+    {
+      "path": "references/kwai-api/render/image.md",
+      "upstreamPath": "references/kwai-api/render/image.md",
+      "sha256": "f65cd507e5144fbd5fbffddbeec7e28331d9918a3a6afc2d4193d753bcfd2e27"
+    },
+    {
+      "path": "references/kwai-api/repost/repost.md",
+      "upstreamPath": "references/kwai-api/repost/repost.md",
+      "sha256": "5ce82abf8d0f6f871646d8ec5d0cc8f248f2f423f475151ba53b8e4da8299556"
+    },
+    {
+      "path": "references/kwai-api/shortcut/shortcut.md",
+      "upstreamPath": "references/kwai-api/shortcut/shortcut.md",
+      "sha256": "2aec746d5e3ccc053d9f0d98f83e51b5f6a56822c2f451c1fffeb16185a78da9"
+    },
+    {
+      "path": "references/kwai-api/sider-bar/sider-bar.md",
+      "upstreamPath": "references/kwai-api/sider-bar/sider-bar.md",
+      "sha256": "e10763da3982e2cab7ac74abd0e932f15c72d09bbf6ae0f1b058fe620bce37a2"
+    },
+    {
+      "path": "references/kwai-api/storage/storage.md",
+      "upstreamPath": "references/kwai-api/storage/storage.md",
+      "sha256": "a5cca274bae11a2d4e9430e6fdbeebb885cda44acd80bff7a335abdba3d48c75"
+    },
+    {
+      "path": "references/kwai-api/subpackage/subpackage.md",
+      "upstreamPath": "references/kwai-api/subpackage/subpackage.md",
+      "sha256": "94b7aabac0b3ecc9b50ef22c071a556308dca7611a9a44a349b4830518644f69"
+    },
+    {
+      "path": "references/kwai-minigame-spec.md",
+      "upstreamPath": "references/kwai-minigame-spec.md",
+      "sha256": "29e51cc95ea199494f79ea24df25ce6480db8e74b9403c6a8662b1a0f3cda74a"
+    },
+    {
+      "path": "references/kwai-open-api.md",
+      "upstreamPath": "references/kwai-open-api.md",
+      "sha256": "d2c92be32938f260b891b57d1e67e7692133041158ef1840e1892eb9dc848286"
+    },
+    {
+      "path": "references/package-analysis-prompt.md",
+      "upstreamPath": "references/package-analysis-prompt.md",
+      "sha256": "298f0af23ea8bfa64f222f306d257c0244cff320ab241dc2c2213ce862650b33"
+    },
+    {
+      "path": "references/performance-budget.md",
+      "upstreamPath": "references/performance-budget.md",
+      "sha256": "4ad7f62bab6bbc6ebeea2aabb364f70058ba9bee8356c7fcb1afc4a07ed18057"
+    },
+    {
+      "path": "references/render-api.md",
+      "upstreamPath": "references/render-api.md",
+      "sha256": "b58434089058253ef08515eae8570f43af28fbcffd0e4ad3e43175d1a001f9e5"
+    },
+    {
+      "path": "references/resource-spec.md",
+      "upstreamPath": "references/resource-spec.md",
+      "sha256": "d8264ed6ded50648b13f4d113645f11932d1cab6c4fd143bab541e80c65bccd1"
+    },
+    {
+      "path": "references/subpackage-rules.md",
+      "upstreamPath": "references/subpackage-rules.md",
+      "sha256": "d51feef7ddf041545afe0b7990dc480dbbb2124407409cdb8d8c61c444ee70b1"
+    },
+    {
+      "path": "references/troubleshooting.md",
+      "upstreamPath": "references/troubleshooting.md",
+      "sha256": "50f6ca4b4053e357da1ce1c300201ba45b28f7b9ef473e53d3cc66fe0082513c"
+    },
+    {
+      "path": "references/yoola-assets-spec.md",
+      "upstreamPath": "references/yoola-assets-spec.md",
+      "sha256": "05cb9d4d977b8a137a1f1fac6f4ce837ec94d2f25cc12c624ddf14308ea6f661"
+    },
+    {
+      "path": "scripts/build-zip.mjs",
+      "upstreamPath": "scripts/build-zip.mjs",
+      "sha256": "6279b6f8676dd9e66e18c9c44fa23596ff67d3605d33dbc3677b08bb7b28d1f7"
+    },
+    {
+      "path": "scripts/defringe-sprites.mjs",
+      "upstreamPath": "scripts/defringe-sprites.mjs",
+      "sha256": "d3785598dc73f06154534ee130d840bafe684a78d46c5f69e4975b03c9f70c12"
+    },
+    {
+      "path": "scripts/engine-detect.mjs",
+      "upstreamPath": "scripts/engine-detect.mjs",
+      "sha256": "d36b137106557e0426fba03739ef5ce85c3e283459ddfe8f3a8c500cb84fad9b"
+    },
+    {
+      "path": "scripts/package-files.mjs",
+      "upstreamPath": "scripts/package-files.mjs",
+      "sha256": "cc9bb151c4810c8011e2b00c75a702678bcc76a8a3d94c71c8a4658d61ff93a8"
+    },
+    {
+      "path": "scripts/prepare-engine-package.mjs",
+      "upstreamPath": "scripts/prepare-engine-package.mjs",
+      "sha256": "65e7d5d1275d90445754db54e904e16342b671f1e3c2df6796d4679de57e5ae0"
+    },
+    {
+      "path": "scripts/scaffold-init.mjs",
+      "upstreamPath": "scripts/scaffold-init.mjs",
+      "sha256": "326ac5a1b5bdf774db1e90e428ea445af1f869204f0f055e2ca7f3cb81f4c60e"
+    },
+    {
+      "path": "scripts/scaffold-preview.mjs",
+      "upstreamPath": "scripts/scaffold-preview.mjs",
+      "sha256": "f10767b8cdade7863400521437eb18dcc51e8bbe4cba085df41c73d9afbf33d7"
+    },
+    {
+      "path": "scripts/validate-package.mjs",
+      "upstreamPath": "scripts/validate-package.mjs",
+      "sha256": "ed7ba2cd135402cc4402af4d04ee307926f6d254aa20ceb9d31cdc19b115a1e3"
+    },
+    {
+      "path": "skill-package.json",
+      "upstreamPath": "skill-package.json",
+      "sha256": "1c55d25714a3c5a41fa7a9773fa5c10f3685d0d08a528fb8512df29122e73239",
+      "upstreamSha256": "1168a622b719e715e6a960e64ee6a880eda588b67e3cf983612e7db1ae27f8d8"
+    },
+    {
+      "path": "template-manifest-history.json",
+      "upstreamPath": "template-manifest-history.json",
+      "sha256": "5170206f9e1a3973d543bbd86260e5d00aebceb27a87b8a914de5eb5fe9927fa"
+    },
+    {
+      "path": "template-manifest.json",
+      "upstreamPath": "template-manifest.json",
+      "sha256": "3f990dabfdfd7f35f026c5c2f27ea78487963eeed882c2ae1238260a601b0427"
+    }
+  ],
+  "changes": [
+    "Only the root SKILL.md filename is mapped to PLATFORM.md; included upstream file contents are unchanged."
+  ],
+  "omitted": [
+    "versions/ historical snapshots",
+    ".update-state.json machine-local update cache"
+  ],
+  "notice": "Bundled third-party SDK retains its upstream attribution and terms; this wrapper does not grant additional rights.",
+  "localChanges": "Removed updater and fallback metadata; runtime and templates unchanged."
+}

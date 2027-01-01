@@ -1,0 +1,28 @@
+{
+  "appid": "<APPID>",
+  "gameName": "<GAME_NAME>",
+  "skillVersion": "0.0.23 (2026.12.29)",
+  "creationMode": "",
+  "gameplaySummary": "",
+  "gameSummary": "",
+  "creatorReportSchemaVersion": 2,
+  "selectedStyle": "",
+  "coreArtConfirmed": false,
+  "coreArtAssets": [],
+  "trialConfirmed": false,
+  "levelCount": 0,
+  "fewerLevelsByUser": false,
+  "rewardSystem": "",
+  "features": [
+    "ad",
+    "repost",
+    "shortcut"
+  ],
+  "adDisabledByUser": false,
+  "adPlacements": [],
+  "sharePlacements": [],
+  "shortcutPlacements": [],
+  "hasTracking": false,
+  "subpackages": [],
+  "currentStep": "stage1_mode"
+}

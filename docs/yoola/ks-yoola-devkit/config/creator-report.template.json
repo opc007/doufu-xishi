@@ -1,0 +1,27 @@
+{
+  "schemaVersion": 2,
+  "game": {
+    "name": "", "version": "", "tagline": "", "summary": "", "genre": "",
+    "coreMechanics": "", "controls": "", "objective": "", "winCondition": "",
+    "loseCondition": "", "progression": "", "rewards": "", "levelCount": null,
+    "orientation": ""
+  },
+  "production": {
+    "method": "", "originalCreationMode": "", "methodNote": "",
+    "source": { "name": "", "format": "", "origin": "", "rights": "", "changes": "" }
+  },
+  "ai": { "tool": "", "model": "" },
+  "assets": { "sources": "", "rights": "" },
+  "platform": {
+    "ads": { "count": null, "placements": [], "status": "待确认" },
+    "share": "待确认", "shortcut": "待确认", "storage": "待确认", "network": "待确认"
+  },
+  "acceptance": {
+    "local": { "status": "pending", "evidence": "" },
+    "platform": { "status": "pending", "evidence": "" },
+    "device": { "status": "pending", "evidence": "" },
+    "creator": { "status": "pending", "evidence": "" }
+  },
+  "knownLimitations": [],
+  "evidence": []
+}

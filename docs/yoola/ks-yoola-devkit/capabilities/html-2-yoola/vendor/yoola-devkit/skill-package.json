@@ -1,0 +1,7 @@
+{
+  "name": "ks-yoola-devkit",
+  "version": "0.0.20",
+  "releaseDate": "2026.12.10",
+  "baseVersion": "0.0.10",
+  "description": "相较 0.0.10：保留 0.0.19 已发布的模板、美术、交付与性能验收改进；0.0.20 新增引擎包适配流程（Unity/Cocos/LayaAir/白鹭），支持一键体检补齐快手端必要文件与上传前文件校验。"
+}

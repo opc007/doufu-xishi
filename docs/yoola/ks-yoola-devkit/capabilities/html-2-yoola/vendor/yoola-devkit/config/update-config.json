@@ -1,0 +1,7 @@
+{
+  "currentVersion": "0.0.20",
+  "versionCheckUrl": "https://p4-ad.adbkwai.com/kcdn/cdn-kcdn113616/yoola-skill/skill-version.json",
+  "downloadUrl": "https://p4-ad.adbkwai.com/kcdn/cdn-kcdn113616/yoola-skill/ks-yoola-skill.zip",
+  "checkIntervalDays": 1,
+  "timeoutMs": 4000
+}

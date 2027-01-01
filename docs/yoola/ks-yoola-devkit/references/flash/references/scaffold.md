@@ -1,0 +1,2 @@
+# Flash 的 Yoola 工程约束
+读取安装根 SKILL.md 的核心约束、references/platform/js-runtime.md、references/assets/resource-spec.md 及 references/kwai-api/KwaiAPI-index.md。以同版本 Template 为准，保留 kwaiStandard、kwaiOpenApi 和适配层。游戏代码用 ES5 IIFE，挂接 window.AIGCUtils，绘制到 window.canvas。业务模块置于 package/gameplay/，在 game.js 和 index.html 按相同顺序装配，只有 game.js 可 require。用平台媒体封装载入 res/Image、res/Video、res/Audio 下的本地素材。UI 不依赖 DOM。处理 DPR、安全区、触控坐标、前后台恢复和素材加载失败。开发文档、源素材、缓存和验证证据都放在 package/ 外。参照主入口补齐 yoola-assets 和创作者清单。以同包 validate-package.mjs 验收。

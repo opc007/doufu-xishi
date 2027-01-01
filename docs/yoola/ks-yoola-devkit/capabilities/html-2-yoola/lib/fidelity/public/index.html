@@ -1,0 +1,165 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Fidelity Lab · HTML 还原度工作台</title>
+    <link rel="stylesheet" href="/style.css" />
+  </head>
+  <body>
+    <aside class="sidebar">
+      <a class="brand" href="/"
+        >◈ <span>FIDELITY<span class="brand-light"> / LAB</span></span></a
+      >
+      <div class="workspace-label">HTML → CANVAS / WEBGL</div>
+      <div class="section-label">比较工作区</div>
+      <label class="field-label" for="config">页面配置</label
+      ><select id="config"></select
+      ><button class="primary" id="start">载入页面 <span>↗</span></button>
+      <div class="env"><i></i><span id="environment">等待载入</span></div>
+      <div class="divider"></div>
+      <div class="section-label">操作与时间</div>
+      <label class="field-label" for="input">输入方式</label
+      ><select id="input">
+        <option value="touch">触摸 · 手机</option>
+        <option value="mouse">鼠标 · 桌面</option>
+      </select>
+      <p class="muted">
+        在左侧参考画面上点击、拖拽或滚动，两边接收完全相同的输入。
+      </p>
+      <div class="button-row">
+        <button id="wait">推进 500 ms</button><button id="reset">重置</button>
+      </div>
+      <label class="field-label" for="text">键盘文本</label>
+      <div class="inline">
+        <input id="text" placeholder="先点击画面中的输入框" /><button
+          id="sendText"
+        >
+          输入
+        </button>
+      </div>
+      <div class="inline">
+        <select id="key">
+          <option>Enter</option>
+          <option>Escape</option>
+          <option>Tab</option>
+          <option>Backspace</option>
+          <option>ArrowDown</option>
+          <option>ArrowUp</option>
+          <option>Space</option></select
+        ><button id="sendKey">按键</button>
+      </div>
+      <div class="divider"></div>
+      <div class="section-label">回放路径</div>
+      <div class="button-row">
+        <button id="export">导出 JSON</button
+        ><label class="file-button" for="import">导入并回放</label
+        ><input
+          hidden
+          id="import"
+          type="file"
+          accept=".json,application/json"
+        />
+      </div>
+      <button id="replay">从头回放当前路径</button>
+      <p class="muted">
+        时间保持暂停；用「推进」检查指定时刻。拖拽在松手后按采样路径回放。
+      </p>
+      <a
+        class="docs-link"
+        href="https://playwright.dev/docs/clock"
+        target="_blank"
+        rel="noreferrer"
+        >基于 Playwright Chromium ↗</a
+      >
+    </aside>
+    <main>
+      <header class="top">
+        <div>
+          <div class="eyebrow">VISUAL REGRESSION WORKSPACE</div>
+          <h1>让每一步，都有据可比。</h1>
+          <p>相同视口 · 相同操作 · 逐步检查</p>
+        </div>
+        <a
+          id="report"
+          class="report-link"
+          target="_blank"
+          rel="noreferrer"
+          hidden
+          >打开完整报告 ↗</a
+        >
+      </header>
+      <div id="notice" role="status">
+        载入项目配置和操作路径，开始对照验收。
+      </div>
+      <section class="workspace">
+        <div class="pane">
+          <div class="pane-heading">
+            <span
+              ><b class="dot reference"></b>REFERENCE
+              <small>参考 HTML</small></span
+            ><code id="size">—</code>
+          </div>
+          <div class="preview">
+            <img id="reference" alt="参考页预览" draggable="false" />
+            <div class="placeholder" id="placeholder">
+              ◈<span>载入页面后，在这里操作</span>
+            </div>
+          </div>
+          <div class="pane-foot">01 / 输入从这里开始</div>
+        </div>
+        <div class="pane">
+          <div class="pane-heading">
+            <span
+              ><b class="dot candidate"></b>CANDIDATE
+              <small>候选 HTML</small></span
+            ><span class="tag">同步输入</span>
+          </div>
+          <div class="preview">
+            <img id="candidate" alt="候选页预览" draggable="false" />
+          </div>
+          <div class="pane-foot">02 / Canvas、WebGL 与 DOM 均可</div>
+        </div>
+      </section>
+      <section class="results">
+        <div class="results-heading">
+          <div>
+            <div class="eyebrow">CHECKPOINTS</div>
+            <h2>关键画面检查</h2>
+          </div>
+          <div class="checkpoint-controls">
+            <input
+              id="checkpointName"
+              placeholder="例如：购买后、开蚌结果"
+            /><button class="primary" id="checkpoint">截取并对比 +</button>
+          </div>
+        </div>
+        <div id="checkpoints" class="empty">
+          还没有检查点。完成一次操作后，截取两边的当前画面。
+        </div>
+      </section>
+      <footer>
+        <span id="timeline">0 步操作 · 0 ms</span
+        ><span>本机隔离预览 / 浏览器截图不等于平台真机验收</span>
+      </footer>
+    </main>
+    <dialog id="detail">
+      <div class="detail-header">
+        <div>
+          <h2 id="detailTitle"></h2>
+          <p id="detailMetrics"></p>
+        </div>
+        <button id="closeDetail">关闭 ×</button>
+      </div>
+      <div class="detail-tabs">
+        <button data-view="heatmap">差异热图</button
+        ><button data-view="overlay">50% 叠加</button
+        ><button data-view="reference">参考原图</button
+        ><button data-view="candidate">候选原图</button>
+      </div>
+      <img id="detailImage" alt="检查点画面" />
+      <pre id="detailState"></pre>
+    </dialog>
+    <script type="module" src="/app.js"></script>
+  </body>
+</html>

@@ -1,0 +1,84 @@
+{
+  "schemaVersion": 2,
+  "skillVersion": "0.0.23",
+  "projectSkillVersion": "0.0.23 (2026.12.29)",
+  "game": {
+    "name": "豆腐西施",
+    "version": "0.1.0 本地快手适配预览，尚未上传",
+    "tagline": "接黄豆，躲菜刀，攒满豆香糊她一脸",
+    "summary": "玩家扮演案板上的一块豆腐，一路朝豆腐西施走过去。她不停下刀，玩家左右拖动躲开竖刀，上滑跳过横扫和擀面杖，并接住黄豆。连续躲开可以涨倍率。豆香攒满后可以糊她一脸。走完三百厘米就赢，按剩下的豆腐结算。简单是一把刀，难是两把刀。本包是从原网页版迁到快手 Yoola 的本地预览，菜单和状态栏改到画布上绘制。",
+    "genre": "休闲躲避",
+    "coreMechanics": "左右拖动移动豆腐，上滑或点跳越过横刀，下滑或点糊脸发动反击，躲开菜刀并接黄豆。",
+    "controls": "左右拖动移动，上滑跳跃，下滑糊脸，点暂停打开暂停菜单。",
+    "objective": "躲开菜刀，接住黄豆，走到豆腐西施面前。",
+    "winCondition": "前进距离达到三百厘米。",
+    "loseCondition": "豆腐被砍到剩余为零。",
+    "progression": "简单为一把刀，难为两把刀。没有单独关卡列表，一局就是一次前进。",
+    "rewards": "结算按剩余豆腐给星级和分数，并收集菜谱。本包未接广告奖励。",
+    "orientation": "portrait",
+    "levelCount": 1
+  },
+  "production": {
+    "method": "port",
+    "originalCreationMode": "新做 - 有创意",
+    "methodNote": "从 opc007/doufu-xishi main 7f8eebc 的网页原版迁移到 Yoola 原生模板，保留画布玩法，把菜单和状态栏改到画布。",
+    "source": {
+      "name": "豆腐西施",
+      "format": "HTML",
+      "origin": "https://github.com/opc007/doufu-xishi main 7f8eebc",
+      "rights": "项目属于 opc li / opc007。素材来源与授权待创作者确认。",
+      "changes": "新增 Yoola 入口；菜单和 HUD 改为画布；存储、图片、离屏画布、振动、分享改接平台封装。音乐和音效尚未预渲染。"
+    }
+  },
+  "ai": {
+    "tool": "Cursor / 本地适配",
+    "model": "未确认"
+  },
+  "assets": {
+    "sources": "沿用原项目 public/art 图片。来源待核实。",
+    "rights": "待创作者确认使用权。"
+  },
+  "platform": {
+    "ads": {
+      "count": 0,
+      "status": "本轮未接入激励视频。校验只给建议，打包不强制广告。未写入创作者明确不要广告的决定。",
+      "placements": []
+    },
+    "share": "结算页和暂停页有分享按钮，调用 KwaiRepost.shareAppMessage。本地预览不会真正弹出分享。",
+    "shortcut": "未接入添加桌面。",
+    "storage": "成绩、菜谱、设置通过 KwaiStorage 读写。",
+    "network": "不联网，素材随包。"
+  },
+  "acceptance": {
+    "local": {
+      "status": "passed",
+      "evidence": "本地预览点击：标题进入简单模式，拖动豆腐，暂停，继续，等到结算，再来一局。截图在 /workspace/doufu-xishi-yoola/shots/。"
+    },
+    "platform": {
+      "status": "pending",
+      "evidence": ""
+    },
+    "device": {
+      "status": "pending",
+      "evidence": ""
+    },
+    "creator": {
+      "status": "pending",
+      "evidence": ""
+    }
+  },
+  "knownLimitations": [
+    "音乐和音效尚未预渲染成音频文件，当前无声，但保留了拍子计算。",
+    "未在快手真机验证。",
+    "未接入激励视频和添加桌面。",
+    "平台展示图由标题图裁切，尚未单独设计。"
+  ],
+  "evidence": [
+    {
+      "field": "local-preview",
+      "source": "本地预览点击记录"
+    }
+  ],
+  "migrationNotice": "HTML 转换会尽量保留原玩法、美术和存档，但不同运行环境可能产生差异，不能保证完全一致。AI 会完成转换、自测并修复发现的问题；转换效果仍需你亲自试玩确认，重点检查操作、画面、声音、存档和流畅度。未经你确认，只能标记为待创作者验收；本地通过不代表平台或真机通过。",
+  "sourcePackageFingerprint": "c610f3502d8dcac32e14df82a544921f185b21061414f36e59d16ccfb0941229"
+}

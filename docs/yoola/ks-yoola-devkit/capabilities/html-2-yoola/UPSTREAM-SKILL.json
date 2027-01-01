@@ -1,0 +1,1447 @@
+{
+  "skill": "html-2-yoola",
+  "capabilityVersion": "1.1.0",
+  "bundledSdkVersion": "0.0.20",
+  "excluded": [
+    "manifest.json",
+    "agents/openai.yaml",
+    "scripts/package-skill.mjs",
+    "scripts/verify-distribution.mjs"
+  ],
+  "files": [
+    {
+      "source": "INSTALL.md",
+      "path": "INSTALL.md",
+      "sha256": "b9cb56a4eb4d41682bb04b69c1882a3535953d4a9805b22b6e26b391fc1d9b9e",
+      "bytes": 8267
+    },
+    {
+      "source": "SKILL.md",
+      "path": "SKILL.md",
+      "sha256": "1f1bacc013c541654dcb0705102030a4f97485a833d4b454463cd8b66109b0d6",
+      "bytes": 23652
+    },
+    {
+      "source": "assets/browser-host.js",
+      "path": "assets/browser-host.js",
+      "sha256": "4ce4b3ddf7b07e99dd14095cfeca1f89b8bcfd9ecd7de70ddc79a933f361bc5c",
+      "bytes": 12287
+    },
+    {
+      "source": "assets/chunk-storage.js",
+      "path": "assets/chunk-storage.js",
+      "sha256": "5e634544e04ebe4d114dcc5dc590e96e73649be81acaa0592df69ef0a828f880",
+      "bytes": 1842
+    },
+    {
+      "source": "assets/frame-meter.js",
+      "path": "assets/frame-meter.js",
+      "sha256": "9221d55c3e045553d870a8eac986f0952255d77c4bc90800a985ef7d4948d3b7",
+      "bytes": 13484
+    },
+    {
+      "source": "assets/kwai-audio-voices.js",
+      "path": "assets/kwai-audio-voices.js",
+      "sha256": "5c971a395990a8e262f828b8f77bde4740186efb5bb76c137c7de8880464b027",
+      "bytes": 1934
+    },
+    {
+      "source": "assets/kwai-raster-images.js",
+      "path": "assets/kwai-raster-images.js",
+      "sha256": "80072df14eff1769dd034c45fa2756434e071fa20b42f80cac9e219d4c04bd8f",
+      "bytes": 1985
+    },
+    {
+      "source": "assets/kwai-touch.js",
+      "path": "assets/kwai-touch.js",
+      "sha256": "c5af930621f78993fbdeb93131a1cbb3ff9fa5a5dee134d5d5a613cb0748b66c",
+      "bytes": 2095
+    },
+    {
+      "source": "assets/native-ui/engine.js",
+      "path": "assets/native-ui/engine.js",
+      "sha256": "887e02baf267db0f897261d2e32705d7e948b21abc5a1e6c062d34a1c2ca74bc",
+      "bytes": 3933
+    },
+    {
+      "source": "assets/native-ui/scroll.js",
+      "path": "assets/native-ui/scroll.js",
+      "sha256": "4440418507fa7f0283e4fb36930c8826a07a981aefbd02d483b5f2ceef6babe7",
+      "bytes": 2802
+    },
+    {
+      "source": "assets/platform-actions.js",
+      "path": "assets/platform-actions.js",
+      "sha256": "652a27baf351a707abb2c37fae688bdd8819b55d2eac891b65ed874b323b92aa",
+      "bytes": 1187
+    },
+    {
+      "source": "assets/runtime/background.js",
+      "path": "assets/runtime/background.js",
+      "sha256": "57e70d8cd527f51ec36d9cd3a093ca7bb5b26f855fcae6ac5b8585e0307f7d9d",
+      "bytes": 4596
+    },
+    {
+      "source": "assets/runtime/canvas-image-filter.js",
+      "path": "assets/runtime/canvas-image-filter.js",
+      "sha256": "67edd193280eef0fb87e954b964f12081b63dab5efd51d5464a3f1f0d04e54a8",
+      "bytes": 1785
+    },
+    {
+      "source": "assets/runtime/class-style-impact.js",
+      "path": "assets/runtime/class-style-impact.js",
+      "sha256": "2f0235c5565b9fb449500c1bf41ac5474fd45e934af6f905cdfcbcb2de72945f",
+      "bytes": 1386
+    },
+    {
+      "source": "assets/runtime/color-filter.js",
+      "path": "assets/runtime/color-filter.js",
+      "sha256": "fae9a0e4920244e9c5a0abc743d29962dbe79a00d79b020499932825c56db36d",
+      "bytes": 1646
+    },
+    {
+      "source": "assets/runtime/css-animation.js",
+      "path": "assets/runtime/css-animation.js",
+      "sha256": "00ae04a8544557f29761bd77551285d56fb41c93c9630e6870c84cae911134ac",
+      "bytes": 14073
+    },
+    {
+      "source": "assets/runtime/dialogs.js",
+      "path": "assets/runtime/dialogs.js",
+      "sha256": "a58a98dd7cc50b8714fb7ce1ea7528fd8c8b23958e2fd0df98cce60095094077",
+      "bytes": 3794
+    },
+    {
+      "source": "assets/runtime/entry.js",
+      "path": "assets/runtime/entry.js",
+      "sha256": "b3c875cdcddcd1ac17897277688187372ee9221bc982cb8c0b1de05ddf144afc",
+      "bytes": 31673
+    },
+    {
+      "source": "assets/runtime/font-metric-key.js",
+      "path": "assets/runtime/font-metric-key.js",
+      "sha256": "b54a6c77db84e5a9b6c38c7ba8006c5c05831b960874166712663bce09ad4692",
+      "bytes": 2345
+    },
+    {
+      "source": "assets/runtime/font-metrics.generated.js",
+      "path": "assets/runtime/font-metrics.generated.js",
+      "sha256": "7fd6e5d093ba5a9adb4bda31db9f58303305a94a7ac0382309f261213fa38d32",
+      "bytes": 60
+    },
+    {
+      "source": "assets/runtime/frame-loop.js",
+      "path": "assets/runtime/frame-loop.js",
+      "sha256": "95edbec31a54d10d694798c53ba5d1e99321146f0b36fed0be3d96f03fb45b2d",
+      "bytes": 4382
+    },
+    {
+      "source": "assets/runtime/identity-selector.js",
+      "path": "assets/runtime/identity-selector.js",
+      "sha256": "8c99dc0ddf411a7588a853d26b4f472a68a2a57bf6f310cf95eb120cf071ef9b",
+      "bytes": 1342
+    },
+    {
+      "source": "assets/runtime/image-cache.js",
+      "path": "assets/runtime/image-cache.js",
+      "sha256": "f4efcf041f3765d7ddf32b6c5e2407d409d7310227aad97c818b6ecadfdd248e",
+      "bytes": 819
+    },
+    {
+      "source": "assets/runtime/interaction-meter.js",
+      "path": "assets/runtime/interaction-meter.js",
+      "sha256": "31b424d13914c5fe927343fc83ac6357b6c4d2e65a759a817116b8f4642e39bd",
+      "bytes": 3250
+    },
+    {
+      "source": "assets/runtime/layout.js",
+      "path": "assets/runtime/layout.js",
+      "sha256": "4d5c71c67d3a4f0bc041bb28f6ec2ad82a60160324487573c3c6d37882e9b66e",
+      "bytes": 79580
+    },
+    {
+      "source": "assets/runtime/matrix.js",
+      "path": "assets/runtime/matrix.js",
+      "sha256": "929def47368896670ffe5512302624a54e3c89fe76354b320e2463510b54ee2e",
+      "bytes": 4646
+    },
+    {
+      "source": "assets/runtime/navigation.js",
+      "path": "assets/runtime/navigation.js",
+      "sha256": "19f3aa815f5906b8f20ff414779018b06141920e71ff60286b2134be77a768bb",
+      "bytes": 1851
+    },
+    {
+      "source": "assets/runtime/opacity.js",
+      "path": "assets/runtime/opacity.js",
+      "sha256": "dca94fc4cd4c4886df9c243c2a699887c4c839a7d6b35f9eda98951e08d19b78",
+      "bytes": 424
+    },
+    {
+      "source": "assets/runtime/overlay-cache.js",
+      "path": "assets/runtime/overlay-cache.js",
+      "sha256": "4f9bfa1819c5579f8925f8003d3af1bfe88f55399ecfe4ae5f80015ff8c76acf",
+      "bytes": 7479
+    },
+    {
+      "source": "assets/runtime/packed-data.js",
+      "path": "assets/runtime/packed-data.js",
+      "sha256": "bd672e47ae36b0246242e5a8b7560fcdb404d4f233b978f6ae1179d5fefa505c",
+      "bytes": 323
+    },
+    {
+      "source": "assets/runtime/paint.js",
+      "path": "assets/runtime/paint.js",
+      "sha256": "2caaf397b8e4b7e831a5129c5af3cf57c6ba0300bcb364a0842a2baf8d16b746",
+      "bytes": 55795
+    },
+    {
+      "source": "assets/runtime/power.js",
+      "path": "assets/runtime/power.js",
+      "sha256": "9c48eb3c51b99343b5ceaefb64fdcb3d642f1836ee6aaf2f11595f94f6643727",
+      "bytes": 10282
+    },
+    {
+      "source": "assets/runtime/scroll-cache.js",
+      "path": "assets/runtime/scroll-cache.js",
+      "sha256": "079c73d5b33e1592942b521a00d1c27fd950af38bd1f19055979bf492bf5edbc",
+      "bytes": 13335
+    },
+    {
+      "source": "assets/runtime/scroll-physics.js",
+      "path": "assets/runtime/scroll-physics.js",
+      "sha256": "5e9845c4e4d77d551b75172baa8e3e2c3850d99c25dec820d5807699cc20ddeb",
+      "bytes": 2897
+    },
+    {
+      "source": "assets/runtime/simple-selector.js",
+      "path": "assets/runtime/simple-selector.js",
+      "sha256": "820c3b97e8038d03f9f63d257c95ff354ae476620348063daa55537e1a449406",
+      "bytes": 2766
+    },
+    {
+      "source": "assets/runtime/skin-key.js",
+      "path": "assets/runtime/skin-key.js",
+      "sha256": "7360bab984c084c3806781a79d85b2a2823b71e970c5fa4e8932fe84cbdb6683",
+      "bytes": 1983
+    },
+    {
+      "source": "assets/runtime/skin-warm.js",
+      "path": "assets/runtime/skin-warm.js",
+      "sha256": "26887b1c54b67df6fa77ecbdff1be1242cce1720a0941f8bbd9e71a69bbc6fce",
+      "bytes": 990
+    },
+    {
+      "source": "assets/runtime/skins-2x.generated.js",
+      "path": "assets/runtime/skins-2x.generated.js",
+      "sha256": "51b5d6eea15903c70ee843a5432e7659a7caac2a2ea7ee84aa848b012637ea32",
+      "bytes": 23
+    },
+    {
+      "source": "assets/runtime/skins-3x.generated.js",
+      "path": "assets/runtime/skins-3x.generated.js",
+      "sha256": "51b5d6eea15903c70ee843a5432e7659a7caac2a2ea7ee84aa848b012637ea32",
+      "bytes": 23
+    },
+    {
+      "source": "assets/runtime/skins.generated.js",
+      "path": "assets/runtime/skins.generated.js",
+      "sha256": "51b5d6eea15903c70ee843a5432e7659a7caac2a2ea7ee84aa848b012637ea32",
+      "bytes": 23
+    },
+    {
+      "source": "assets/runtime/static-color-layers.js",
+      "path": "assets/runtime/static-color-layers.js",
+      "sha256": "91351da001c4a83b7c0ddcc3231095119f094f832dcfe93df747b69458beb550",
+      "bytes": 4536
+    },
+    {
+      "source": "assets/runtime/static-underlay.js",
+      "path": "assets/runtime/static-underlay.js",
+      "sha256": "cc41f2b7ced921b23341a5e9629ef7cef0253d15b39dff5804747249030f4de8",
+      "bytes": 2463
+    },
+    {
+      "source": "assets/runtime/stdlib.js",
+      "path": "assets/runtime/stdlib.js",
+      "sha256": "80f566e204c4c8530edcb96f9b66f86430ac20a9f69f57e1460a1e0b9ff212a9",
+      "bytes": 5520
+    },
+    {
+      "source": "assets/runtime/style.js",
+      "path": "assets/runtime/style.js",
+      "sha256": "5921fd604172f5bda7b5af66833e914e6de40412c2894c5eedef355e900532dc",
+      "bytes": 59993
+    },
+    {
+      "source": "assets/runtime/surface-budget.js",
+      "path": "assets/runtime/surface-budget.js",
+      "sha256": "8387ade9bee756e29fd837564af005cf162235217840f67f3265666a3671b87e",
+      "bytes": 5332
+    },
+    {
+      "source": "assets/runtime/svg.js",
+      "path": "assets/runtime/svg.js",
+      "sha256": "2671c890ebb8a7c89a918a785bb9f59f73b128b549b7caaa5b5f1904a349d54d",
+      "bytes": 10912
+    },
+    {
+      "source": "assets/runtime/text-spacing.js",
+      "path": "assets/runtime/text-spacing.js",
+      "sha256": "982877b83f9b388253c0279032761143d29dc8f0c884ad70c2f3a13e3ef52b4b",
+      "bytes": 1006
+    },
+    {
+      "source": "assets/runtime/tree.js",
+      "path": "assets/runtime/tree.js",
+      "sha256": "a8bffc1d26367c24995aca607b169f7536b1438e3d8262cd685681ab464b6c14",
+      "bytes": 39177
+    },
+    {
+      "source": "assets/start-canvas2d.js",
+      "path": "assets/start-canvas2d.js",
+      "sha256": "38e60d1ef3130bc7c81ab39953ab0a217e7dcd3287ad4a285d083e3b0812527d",
+      "bytes": 4462
+    },
+    {
+      "source": "assets/yoola-host.js",
+      "path": "assets/yoola-host.js",
+      "sha256": "053daaab14e1e57728f71cf8c182227f94ae06831c2a724208a89e18aee26f20",
+      "bytes": 9794
+    },
+    {
+      "source": "lib/fidelity/cli.mjs",
+      "path": "lib/fidelity/cli.mjs",
+      "sha256": "a7fac281a796adf4d22571cea1e2a71115904cb82faad4b4769c7b0bc41ce2c0",
+      "bytes": 1618
+    },
+    {
+      "source": "lib/fidelity/lib/compare.mjs",
+      "path": "lib/fidelity/lib/compare.mjs",
+      "sha256": "0e4588a18ad871cd7cecfb7cc0033fd173df0a78b54ef0fc93768b06e0d464bf",
+      "bytes": 3636
+    },
+    {
+      "source": "lib/fidelity/lib/config.mjs",
+      "path": "lib/fidelity/lib/config.mjs",
+      "sha256": "678e303c88de3fbd077a40b307ce89a611d17acd8ee605360e88b3374f542d1d",
+      "bytes": 8035
+    },
+    {
+      "source": "lib/fidelity/lib/fingerprint.mjs",
+      "path": "lib/fidelity/lib/fingerprint.mjs",
+      "sha256": "7546e1cb234213cb132285f026c3bab6336d8334b41dc6ff6bb7e6273060f397",
+      "bytes": 1218
+    },
+    {
+      "source": "lib/fidelity/lib/font-metrics.mjs",
+      "path": "lib/fidelity/lib/font-metrics.mjs",
+      "sha256": "13157069cd162e47bc90bb0c9c389d8bed863a51b53073155a7d7d462d12f1a5",
+      "bytes": 6627
+    },
+    {
+      "source": "lib/fidelity/lib/layout.mjs",
+      "path": "lib/fidelity/lib/layout.mjs",
+      "sha256": "ae6045f332b563ac487274855040f842854339393dcb049c71cf062eb5fa2e94",
+      "bytes": 2742
+    },
+    {
+      "source": "lib/fidelity/lib/motion.mjs",
+      "path": "lib/fidelity/lib/motion.mjs",
+      "sha256": "72d0fa1d633516795ff86b3deddee9157f798bc82f95368f9dfabec16961eb53",
+      "bytes": 1820
+    },
+    {
+      "source": "lib/fidelity/lib/paint-isolation.mjs",
+      "path": "lib/fidelity/lib/paint-isolation.mjs",
+      "sha256": "aa983fdf9dbee483b8c205123c86c7ab6d32c93cd5d0ac17515968711ccc347f",
+      "bytes": 5207
+    },
+    {
+      "source": "lib/fidelity/lib/report.mjs",
+      "path": "lib/fidelity/lib/report.mjs",
+      "sha256": "4f596506034df288b48a4f27ee4b527c64d1b96306d5217830e847c1fa6146b3",
+      "bytes": 3722
+    },
+    {
+      "source": "lib/fidelity/lib/session.mjs",
+      "path": "lib/fidelity/lib/session.mjs",
+      "sha256": "ea67252164d6acc63bff5a43b28d6631dc85cd4143755aef11359bb677389ba9",
+      "bytes": 26728
+    },
+    {
+      "source": "lib/fidelity/lib/visual-policy.mjs",
+      "path": "lib/fidelity/lib/visual-policy.mjs",
+      "sha256": "6b477f91d755660eac155345f1e7d88ade5707d8bcc60668c8c0d6f1d88b5bdb",
+      "bytes": 2050
+    },
+    {
+      "source": "lib/fidelity/public/app.js",
+      "path": "lib/fidelity/public/app.js",
+      "sha256": "5bc7b639fab7c8074c9189ed7f4383159d567bc78b7159c2d51abd5f0bb1f148",
+      "bytes": 9861
+    },
+    {
+      "source": "lib/fidelity/public/index.html",
+      "path": "lib/fidelity/public/index.html",
+      "sha256": "ca67d17d527fe5896edd06971c23344a57e2edb36cf03ab0343a49e8d3a8f91f",
+      "bytes": 5908
+    },
+    {
+      "source": "lib/fidelity/public/style.css",
+      "path": "lib/fidelity/public/style.css",
+      "sha256": "b1ec1aaa1127ce4905917063740972bd25dc79b48ade476d0998ff163d3e19a6",
+      "bytes": 7342
+    },
+    {
+      "source": "lib/fidelity/server.mjs",
+      "path": "lib/fidelity/server.mjs",
+      "sha256": "f78db9b02890c84ec5d8e49119a26a427d926bb5b5a51e5de19c2930c537ff88",
+      "bytes": 8359
+    },
+    {
+      "source": "package-lock.json",
+      "path": "package-lock.json",
+      "sha256": "7643f354f1682683c6ce6f548b6de63455806be0955045a60865a12994b02ccc",
+      "bytes": 46699
+    },
+    {
+      "source": "package.json",
+      "path": "package.json",
+      "sha256": "54b561902fa320feb1d1c758082233103deab95bff0c987fc69d5478c2a0bd74",
+      "bytes": 671
+    },
+    {
+      "source": "references/adapters.md",
+      "path": "references/adapters.md",
+      "sha256": "06be6bf6af3f9b41e7759335cb3892244eb53026337e853d5f9c225d476e6082",
+      "bytes": 10530
+    },
+    {
+      "source": "references/adaptive-quality.md",
+      "path": "references/adaptive-quality.md",
+      "sha256": "985f0f4c2bd3468a0b69f76bdb459804c3b80ca5ccf65fab26ad4351e1512164",
+      "bytes": 10703
+    },
+    {
+      "source": "references/automatic-conversion.md",
+      "path": "references/automatic-conversion.md",
+      "sha256": "886fffde89437f7ac89a8094fc5d01eff1c910a7c5f0f4377232fdc84a855dca",
+      "bytes": 14119
+    },
+    {
+      "source": "references/cdn-preflight.md",
+      "path": "references/cdn-preflight.md",
+      "sha256": "eb7cdcdc1b81207f0dee2086f9b45496e7688ce0d6b4574103d2ef6de093e6b5",
+      "bytes": 7210
+    },
+    {
+      "source": "references/fidelity.md",
+      "path": "references/fidelity.md",
+      "sha256": "f307e1b0786f03b0f313cf3be149bde082524219716797a10fa7a613bffdbf59",
+      "bytes": 6440
+    },
+    {
+      "source": "references/frame-meter.md",
+      "path": "references/frame-meter.md",
+      "sha256": "938eb57d0e3e970b7526ad824cd198fff8f0f2738675a9b026769529ce1a10af",
+      "bytes": 5756
+    },
+    {
+      "source": "references/lightweight.md",
+      "path": "references/lightweight.md",
+      "sha256": "c54dec0ebf35e93b553e0443429e8bc1e74d199b67ad3053907b5a53419a442d",
+      "bytes": 5066
+    },
+    {
+      "source": "references/mobile-rendering.md",
+      "path": "references/mobile-rendering.md",
+      "sha256": "434e1960aa87384b8a83e55763e18aaf2985a84cbda030d06c6c9c4f6b07060b",
+      "bytes": 6360
+    },
+    {
+      "source": "references/motion-performance.md",
+      "path": "references/motion-performance.md",
+      "sha256": "704601254023997b2baf1cbda354a0a7d65eec965c51d8fa28f8588c91233981",
+      "bytes": 79386
+    },
+    {
+      "source": "references/native-source.md",
+      "path": "references/native-source.md",
+      "sha256": "e4f30ad649da8fbd8f730b05658a1a20020259ce67edb130128701a03f34a4c2",
+      "bytes": 3093
+    },
+    {
+      "source": "references/native-ui.md",
+      "path": "references/native-ui.md",
+      "sha256": "4055c13d7cf188dcbbb0681704259f7cfb76cd1004cfb876121d430356ff4cc6",
+      "bytes": 10500
+    },
+    {
+      "source": "references/platform-support.md",
+      "path": "references/platform-support.md",
+      "sha256": "216bb99f13bd262c5604ca858e08ca03252a46857334799e2a995f2f1ff47097",
+      "bytes": 2556
+    },
+    {
+      "source": "references/render-power.md",
+      "path": "references/render-power.md",
+      "sha256": "b144b282161bd9d7a27465db20e81b5181864f4e2ac4649f4052be67beca4d1b",
+      "bytes": 5885
+    },
+    {
+      "source": "scripts/animated-image.mjs",
+      "path": "scripts/animated-image.mjs",
+      "sha256": "ee3166d6e4072f4ace25111a70824064a963bc96ded4ec00cf5135178de512d1",
+      "bytes": 625
+    },
+    {
+      "source": "scripts/audit-package.mjs",
+      "path": "scripts/audit-package.mjs",
+      "sha256": "02543704c67cd854604763777413c41ddb22ef3259da527945eca964056554ef",
+      "bytes": 4410
+    },
+    {
+      "source": "scripts/auto-atlas.mjs",
+      "path": "scripts/auto-atlas.mjs",
+      "sha256": "6f094aec64f4a7d212cb4115162f5ad0f7305f79db8018ef4085e402e3c1f7d5",
+      "bytes": 11428
+    },
+    {
+      "source": "scripts/bake-components.mjs",
+      "path": "scripts/bake-components.mjs",
+      "sha256": "0eae088c31590919af41ff1025010d7a08dc27482fce6490f7cf057e5e524eff",
+      "bytes": 44326
+    },
+    {
+      "source": "scripts/build-native.mjs",
+      "path": "scripts/build-native.mjs",
+      "sha256": "341c65a237c0b6ec1ee97cbd05f265c0f9a041521fe8cfd5c148e6eeffac3120",
+      "bytes": 5207
+    },
+    {
+      "source": "scripts/build-upload.mjs",
+      "path": "scripts/build-upload.mjs",
+      "sha256": "81f9501b735c22e0e0c9eaba571c15544277061d865ff8ac5411c6e0e06a05de",
+      "bytes": 5180
+    },
+    {
+      "source": "scripts/cdn-budget.mjs",
+      "path": "scripts/cdn-budget.mjs",
+      "sha256": "494ee68292916256bde5d21ec7acd1db394a5798f97a3dc490173046190a505c",
+      "bytes": 9689
+    },
+    {
+      "source": "scripts/check-motion.mjs",
+      "path": "scripts/check-motion.mjs",
+      "sha256": "1a6e130d1afc328f9fc12668d6f6f038fd671d5acd1a9369093e12018226e1d8",
+      "bytes": 2831
+    },
+    {
+      "source": "scripts/check-platform-update.mjs",
+      "path": "scripts/check-platform-update.mjs",
+      "sha256": "7b58595b90eb65990f70ce5c84741b9eb706f52fecd292ba0afb14c9671dfa07",
+      "bytes": 1841
+    },
+    {
+      "source": "scripts/check-upload-source.mjs",
+      "path": "scripts/check-upload-source.mjs",
+      "sha256": "b99829fde9c3fb0937e2d6c45a4f8381ee110999b51da6e2af7174cbeed1bd0f",
+      "bytes": 4252
+    },
+    {
+      "source": "scripts/cli-entry.mjs",
+      "path": "scripts/cli-entry.mjs",
+      "sha256": "555d5c80756c96946fa84d71e2332cbc6b05de5f91c905243d68ccf4fc895921",
+      "bytes": 367
+    },
+    {
+      "source": "scripts/compact-resources.mjs",
+      "path": "scripts/compact-resources.mjs",
+      "sha256": "b50c0c258ae4f372de5e344a1b9267441105cc7a636792afe575f9903edc91c5",
+      "bytes": 12036
+    },
+    {
+      "source": "scripts/compare-candidates.mjs",
+      "path": "scripts/compare-candidates.mjs",
+      "sha256": "9912f0daa6da43b4849174516f4098f847f2381d9d0330c257e7a03399a6726a",
+      "bytes": 6759
+    },
+    {
+      "source": "scripts/compare-render-work.mjs",
+      "path": "scripts/compare-render-work.mjs",
+      "sha256": "67bf195748409772d56e13dcf03b6b322daec56e155702dfd7b1aab2ddde1d31",
+      "bytes": 2257
+    },
+    {
+      "source": "scripts/compile-html.mjs",
+      "path": "scripts/compile-html.mjs",
+      "sha256": "d820cb9faa4763c6e8957f9a68f62e5cedb89d31b4ff3fdba0389cbd34d6c98f",
+      "bytes": 10592
+    },
+    {
+      "source": "scripts/complete-conversion.mjs",
+      "path": "scripts/complete-conversion.mjs",
+      "sha256": "7547fdb5b850a7c89b62ffec18602d05bb00fc698b0ab4d06577ac9bdc576074",
+      "bytes": 3035
+    },
+    {
+      "source": "scripts/export-engine.mjs",
+      "path": "scripts/export-engine.mjs",
+      "sha256": "4f75bb5681c5c9aa6d906b013b5f0d3ae428aec5fd0968854c4eb3029f98d83c",
+      "bytes": 14172
+    },
+    {
+      "source": "scripts/font-requirements.txt",
+      "path": "scripts/font-requirements.txt",
+      "sha256": "b2d252dc70195a51a411d805a7703bb2c22e11a1e98d3f71b0ab738197faf887",
+      "bytes": 58
+    },
+    {
+      "source": "scripts/font-tools.mjs",
+      "path": "scripts/font-tools.mjs",
+      "sha256": "009fb54f6066ddbe723f4a2f47e58d7426fef9c0f0a37b7383a04b8112372ca4",
+      "bytes": 1769
+    },
+    {
+      "source": "scripts/frame-meter.mjs",
+      "path": "scripts/frame-meter.mjs",
+      "sha256": "674095e7493dc32380faf628dc36f6d370ca70bf94893f204cf66bc86344711d",
+      "bytes": 6118
+    },
+    {
+      "source": "scripts/localize-assets.mjs",
+      "path": "scripts/localize-assets.mjs",
+      "sha256": "e39d2d12a79a606c61af03410ebdcfa0a2e564261addeddc9b497c12803dc358",
+      "bytes": 3544
+    },
+    {
+      "source": "scripts/lower-scenes.mjs",
+      "path": "scripts/lower-scenes.mjs",
+      "sha256": "7d46c02c4fe27da58e6c83385157af11fc8c68d2f87f55b8a6b5cd3a058e8649",
+      "bytes": 4867
+    },
+    {
+      "source": "scripts/media-host.mjs",
+      "path": "scripts/media-host.mjs",
+      "sha256": "58d39cbd4e18de88521273a77c623a420e4bd77e6bf26f206981679f4a8335a0",
+      "bytes": 2676
+    },
+    {
+      "source": "scripts/native-contract.mjs",
+      "path": "scripts/native-contract.mjs",
+      "sha256": "b7a760895ee4753a3248bbae93a1bef5a907d96ce40f583f469aa17b59859d08",
+      "bytes": 9629
+    },
+    {
+      "source": "scripts/native-symbols.mjs",
+      "path": "scripts/native-symbols.mjs",
+      "sha256": "de1fe73ec7c672adb9e48c643d45c29281606d883b5d799900433667eb384cfc",
+      "bytes": 3991
+    },
+    {
+      "source": "scripts/normalize-css-variables.mjs",
+      "path": "scripts/normalize-css-variables.mjs",
+      "sha256": "1d44c09914bf2493619c758ba6d723ead910edaa927ac1e419435a99654d4606",
+      "bytes": 2238
+    },
+    {
+      "source": "scripts/optimize-skins.mjs",
+      "path": "scripts/optimize-skins.mjs",
+      "sha256": "016cc3cae7c466ecf42eb17b8afc8f0b29e3a7863c8e49ce4be6b5f608f82d2c",
+      "bytes": 4643
+    },
+    {
+      "source": "scripts/pack-data.mjs",
+      "path": "scripts/pack-data.mjs",
+      "sha256": "63903289bdb0b12005f01f76052e9f5c5d62138859f5579fc5763a890da50f3b",
+      "bytes": 2606
+    },
+    {
+      "source": "scripts/pack-textures.mjs",
+      "path": "scripts/pack-textures.mjs",
+      "sha256": "9cce289781bac142956b1637406b81f0db0aa937f05146d3f0d99e824d2c4126",
+      "bytes": 2593
+    },
+    {
+      "source": "scripts/performance-policy.mjs",
+      "path": "scripts/performance-policy.mjs",
+      "sha256": "0933905e30fd5ec2d002b637646f3023e611e9ba3e8bb2ab2bd35a313a961909",
+      "bytes": 2276
+    },
+    {
+      "source": "scripts/prepare-fonts.mjs",
+      "path": "scripts/prepare-fonts.mjs",
+      "sha256": "19b1d339c9f6f87d843b3b07c01549e7f756c02c5e085a7bb0174bbd1d71917c",
+      "bytes": 1297
+    },
+    {
+      "source": "scripts/prepare-upload.mjs",
+      "path": "scripts/prepare-upload.mjs",
+      "sha256": "a7116a595db8dde5a4792b417ef03c33a3e4a828fafe9c11ac6d5d903197ad2c",
+      "bytes": 2261
+    },
+    {
+      "source": "scripts/render-audio-bank.mjs",
+      "path": "scripts/render-audio-bank.mjs",
+      "sha256": "9201caf780947806346c783b9dbb801fd5f7d25328448ca3013891c072e7ce4f",
+      "bytes": 3136
+    },
+    {
+      "source": "scripts/resolve-devkit.mjs",
+      "path": "scripts/resolve-devkit.mjs",
+      "sha256": "f2b72354aad482df2803b7b3a929c723dfcde1fad1fd1412a6eaa555e01f1862",
+      "bytes": 5348
+    },
+    {
+      "source": "scripts/scan-native.mjs",
+      "path": "scripts/scan-native.mjs",
+      "sha256": "6ef91ceca9c7f54cb9131a6edf5a0c7e0a2e83bfdffedd613754520aa8ff76d0",
+      "bytes": 1315
+    },
+    {
+      "source": "scripts/scene-access.mjs",
+      "path": "scripts/scene-access.mjs",
+      "sha256": "cf4f847c431c0a1fc5abb412b55caa6729857f643c68640e6d7a2cea5a411f5d",
+      "bytes": 5655
+    },
+    {
+      "source": "scripts/setup.mjs",
+      "path": "scripts/setup.mjs",
+      "sha256": "ee0b2f82ab610e66d95f70258450d4c345c6df640da8f67da5208ebf66071b56",
+      "bytes": 4618
+    },
+    {
+      "source": "scripts/split-images.mjs",
+      "path": "scripts/split-images.mjs",
+      "sha256": "f9ab6fa35b9fa648002165cc08e4fb9f376e8f9d99d4dc3cb622c167fb85a773",
+      "bytes": 1391
+    },
+    {
+      "source": "scripts/start-conversion.mjs",
+      "path": "scripts/start-conversion.mjs",
+      "sha256": "385eda688c5e24711d3626e8c9b2a160749d1158419846dd172d5812fa91d0de",
+      "bytes": 7687
+    },
+    {
+      "source": "scripts/subset-fonts.py",
+      "path": "scripts/subset-fonts.py",
+      "sha256": "c0159bf94666e4dca18d1c87f65f35d3970a7c8c2577d6ac27fd52b79905f4c2",
+      "bytes": 1774
+    },
+    {
+      "source": "scripts/trace-protection.mjs",
+      "path": "scripts/trace-protection.mjs",
+      "sha256": "fd473769a02b44686b1c5321ce50a5f277c6e9a60dbc6dc74250aae841ee2aca",
+      "bytes": 5137
+    },
+    {
+      "source": "scripts/trace-startup-images.mjs",
+      "path": "scripts/trace-startup-images.mjs",
+      "sha256": "107892afcd6df75b1b60d2296be6a2507abd407e0cffbdcb83899f805e15d7e6",
+      "bytes": 7997
+    },
+    {
+      "source": "scripts/trace-text-widths.mjs",
+      "path": "scripts/trace-text-widths.mjs",
+      "sha256": "46e6698ac3e5185a79f1f8b8c31ba182222d4d7846f746de8c0acd577f72989e",
+      "bytes": 3741
+    },
+    {
+      "source": "scripts/transform-business.mjs",
+      "path": "scripts/transform-business.mjs",
+      "sha256": "175c99778edc7695b113900082034b3b7410cc6a3de8ee97840a448189863ac2",
+      "bytes": 3209
+    },
+    {
+      "source": "scripts/verify-acceptance.mjs",
+      "path": "scripts/verify-acceptance.mjs",
+      "sha256": "7a31b2ff5772692f911b55a6b2efe5a4c61f696ef466e74f582fdffd2609e692",
+      "bytes": 5602
+    },
+    {
+      "source": "scripts/verify-generalization.mjs",
+      "path": "scripts/verify-generalization.mjs",
+      "sha256": "130e2f5f56472406ac8eff67efe069fc74c4f980911ae3ec11a0221dee25f664",
+      "bytes": 5550
+    },
+    {
+      "source": "scripts/verify-native-ui.mjs",
+      "path": "scripts/verify-native-ui.mjs",
+      "sha256": "8c57c21a9b1c2d7d9336e38284f1cd7c627fc45ca084729ddef8b20eb8816fc9",
+      "bytes": 8217
+    },
+    {
+      "source": "scripts/verify-performance.mjs",
+      "path": "scripts/verify-performance.mjs",
+      "sha256": "d01aa9333f191276a551c25d68711d03be8ce9eb7ad6145a5f740b66d2f642b0",
+      "bytes": 5353
+    },
+    {
+      "source": "scripts/verify-scroll-reuse.mjs",
+      "path": "scripts/verify-scroll-reuse.mjs",
+      "sha256": "c53b509d8525101acfabaf117363ce732a812887ba933adb5430d6126d8216cd",
+      "bytes": 9811
+    },
+    {
+      "source": "vendor/yoola-devkit/PLATFORM.md",
+      "path": "vendor/yoola-devkit/PLATFORM.md",
+      "sha256": "12c23b976aefc8695eb478e05bf163dd03d0b10bb55d81239500b06cd3f7b575",
+      "bytes": 31056
+    },
+    {
+      "source": "vendor/yoola-devkit/Template/game.js",
+      "path": "vendor/yoola-devkit/Template/game.js",
+      "sha256": "670d67f15ecc982cbeaed5480237ceb84c08ac01c44214a9d9ccdfd9ecb66055",
+      "bytes": 4575
+    },
+    {
+      "source": "vendor/yoola-devkit/Template/game.json",
+      "path": "vendor/yoola-devkit/Template/game.json",
+      "sha256": "f235cc0484bd46af41ec4f2dc5cf9a07e83f291ac43648596aa4bc715dc25ac9",
+      "bytes": 370
+    },
+    {
+      "source": "vendor/yoola-devkit/Template/index.html",
+      "path": "vendor/yoola-devkit/Template/index.html",
+      "sha256": "c2354c4d700245e7b57995758ae27b48dd03e34c631955dce6ea428ecf41d929",
+      "bytes": 6937
+    },
+    {
+      "source": "vendor/yoola-devkit/Template/kwaiOpenApi/kwai-ad.js",
+      "path": "vendor/yoola-devkit/Template/kwaiOpenApi/kwai-ad.js",
+      "sha256": "5fec9620b5635d6f3d856fb79269b74e5655e9a0126aa529569ee91ed3b26fbe",
+      "bytes": 3970
+    },
+    {
+      "source": "vendor/yoola-devkit/Template/kwaiOpenApi/kwai-base.js",
+      "path": "vendor/yoola-devkit/Template/kwaiOpenApi/kwai-base.js",
+      "sha256": "d3302c52fc20de031590c176ceb7a5f179cc04666e87177f1b1a2cceaab8ed26",
+      "bytes": 2273
+    },
+    {
+      "source": "vendor/yoola-devkit/Template/kwaiOpenApi/kwai-commonuse.js",
+      "path": "vendor/yoola-devkit/Template/kwaiOpenApi/kwai-commonuse.js",
+      "sha256": "7293117e1c97317f2911fcdd6be31995fc94f55df5280d5fe657737615f01aba",
+      "bytes": 2045
+    },
+    {
+      "source": "vendor/yoola-devkit/Template/kwaiOpenApi/kwai-data-analysis.js",
+      "path": "vendor/yoola-devkit/Template/kwaiOpenApi/kwai-data-analysis.js",
+      "sha256": "7f2e98cc3d66685c99f1ac77e5db3d9c551abca789caae8933642e55865a418c",
+      "bytes": 1629
+    },
+    {
+      "source": "vendor/yoola-devkit/Template/kwaiOpenApi/kwai-device.js",
+      "path": "vendor/yoola-devkit/Template/kwaiOpenApi/kwai-device.js",
+      "sha256": "8052aef7f559cc3404855a4a29b927a3ce142eb3a1d676101dba91c91e40305b",
+      "bytes": 7713
+    },
+    {
+      "source": "vendor/yoola-devkit/Template/kwaiOpenApi/kwai-file.js",
+      "path": "vendor/yoola-devkit/Template/kwaiOpenApi/kwai-file.js",
+      "sha256": "de1ec486fd26914eae964f10fa3350b91e2b800424a17f2ffc0fb0505667933c",
+      "bytes": 5165
+    },
+    {
+      "source": "vendor/yoola-devkit/Template/kwaiOpenApi/kwai-game-community.js",
+      "path": "vendor/yoola-devkit/Template/kwaiOpenApi/kwai-game-community.js",
+      "sha256": "279d5ed80103accf5087873f3e5b8ba29af2aab9d397a7eb414985ef68cd6fbe",
+      "bytes": 4478
+    },
+    {
+      "source": "vendor/yoola-devkit/Template/kwaiOpenApi/kwai-login.js",
+      "path": "vendor/yoola-devkit/Template/kwaiOpenApi/kwai-login.js",
+      "sha256": "34345e4ad14898ca729d94f4813d5379f273df78731b59853f43c820aacf2ce1",
+      "bytes": 1570
+    },
+    {
+      "source": "vendor/yoola-devkit/Template/kwaiOpenApi/kwai-media.js",
+      "path": "vendor/yoola-devkit/Template/kwaiOpenApi/kwai-media.js",
+      "sha256": "075a100223c05b6664db6c2fe269dff9bbf0a86d4be183555b1327254376dbde",
+      "bytes": 15492
+    },
+    {
+      "source": "vendor/yoola-devkit/Template/kwaiOpenApi/kwai-network.js",
+      "path": "vendor/yoola-devkit/Template/kwaiOpenApi/kwai-network.js",
+      "sha256": "d7e3675d7e744b54f2843b12b44aff3de80aafeb0f18fb2a68317f7a30106be4",
+      "bytes": 2291
+    },
+    {
+      "source": "vendor/yoola-devkit/Template/kwaiOpenApi/kwai-official.js",
+      "path": "vendor/yoola-devkit/Template/kwaiOpenApi/kwai-official.js",
+      "sha256": "2572c54dbbd80a9de112572730ed8f2fc2f688b8c2bd5a3fb63a64096d1587f4",
+      "bytes": 2698
+    },
+    {
+      "source": "vendor/yoola-devkit/Template/kwaiOpenApi/kwai-open.js",
+      "path": "vendor/yoola-devkit/Template/kwaiOpenApi/kwai-open.js",
+      "sha256": "8d4d47b7e63033cc0e6e8906cd431e136f57f1980674048ad0e5538b6c051184",
+      "bytes": 7430
+    },
+    {
+      "source": "vendor/yoola-devkit/Template/kwaiOpenApi/kwai-record.js",
+      "path": "vendor/yoola-devkit/Template/kwaiOpenApi/kwai-record.js",
+      "sha256": "bee89079bd411ffc1d334141bb8b29ce00ff5208fe9c03b86ddccc5b5155da05",
+      "bytes": 2825
+    },
+    {
+      "source": "vendor/yoola-devkit/Template/kwaiOpenApi/kwai-render.js",
+      "path": "vendor/yoola-devkit/Template/kwaiOpenApi/kwai-render.js",
+      "sha256": "11e5233ebc7dac3633a20dee13a03b3909484d2e8bbecf0c7a877ebb3728c1c5",
+      "bytes": 9103
+    },
+    {
+      "source": "vendor/yoola-devkit/Template/kwaiOpenApi/kwai-repost.js",
+      "path": "vendor/yoola-devkit/Template/kwaiOpenApi/kwai-repost.js",
+      "sha256": "fb92dacb226864d1adcc8b1fa694bf5d1fb740cfb237d62f64a55aa873664087",
+      "bytes": 3462
+    },
+    {
+      "source": "vendor/yoola-devkit/Template/kwaiOpenApi/kwai-shortcut.js",
+      "path": "vendor/yoola-devkit/Template/kwaiOpenApi/kwai-shortcut.js",
+      "sha256": "5f2acb44dac7b7025a83d7ceb930e421dffd9e6918f6ddb47668345da14f130d",
+      "bytes": 2429
+    },
+    {
+      "source": "vendor/yoola-devkit/Template/kwaiOpenApi/kwai-siderbar.js",
+      "path": "vendor/yoola-devkit/Template/kwaiOpenApi/kwai-siderbar.js",
+      "sha256": "b15b8b0fda6dbbe5b97c6623e2e99b6ab4f31ce571ecc03a9701c78a977e6566",
+      "bytes": 2349
+    },
+    {
+      "source": "vendor/yoola-devkit/Template/kwaiOpenApi/kwai-storage.js",
+      "path": "vendor/yoola-devkit/Template/kwaiOpenApi/kwai-storage.js",
+      "sha256": "d4047804fed35a0d3153839517fc2f67f471ef6faa210443ecdc12658d630422",
+      "bytes": 5271
+    },
+    {
+      "source": "vendor/yoola-devkit/Template/kwaiOpenApi/kwai-subpackage.js",
+      "path": "vendor/yoola-devkit/Template/kwaiOpenApi/kwai-subpackage.js",
+      "sha256": "cccf92a75753d50d0f609415cf95b02b88adad230d9eb65486ac708aa88255eb",
+      "bytes": 1539
+    },
+    {
+      "source": "vendor/yoola-devkit/Template/kwaiOpenApi/kwai-ui.js",
+      "path": "vendor/yoola-devkit/Template/kwaiOpenApi/kwai-ui.js",
+      "sha256": "be7870488a991192d3db7af943e3886d262145f6a781674f156c42f597d478d8",
+      "bytes": 3598
+    },
+    {
+      "source": "vendor/yoola-devkit/Template/kwaiStandard/core/aigc-init.js",
+      "path": "vendor/yoola-devkit/Template/kwaiStandard/core/aigc-init.js",
+      "sha256": "4cbef87f63604c44585cdba02e4b5e2d065d9923d382fac7a972706c49cdd132",
+      "bytes": 2467
+    },
+    {
+      "source": "vendor/yoola-devkit/Template/kwaiStandard/core/kshelper.js",
+      "path": "vendor/yoola-devkit/Template/kwaiStandard/core/kshelper.js",
+      "sha256": "772c60b882856ff73a2907f242cb761ba34895d19ddfd280b848df836904955e",
+      "bytes": 5497
+    },
+    {
+      "source": "vendor/yoola-devkit/Template/kwaiStandard/core/kwai-ad-config.js",
+      "path": "vendor/yoola-devkit/Template/kwaiStandard/core/kwai-ad-config.js",
+      "sha256": "a503dccd6881dd8cdc2fe6c512392c283e5c8e17d932ca658893bc7181f8b34e",
+      "bytes": 270
+    },
+    {
+      "source": "vendor/yoola-devkit/Template/kwaiStandard/core/kwai-event-bus.js",
+      "path": "vendor/yoola-devkit/Template/kwaiStandard/core/kwai-event-bus.js",
+      "sha256": "17e9c85cb6d5b17711a766b36614741b4b5790c5e28cfba7ce7737735239437b",
+      "bytes": 720
+    },
+    {
+      "source": "vendor/yoola-devkit/Template/kwaiStandard/engines/ks-adapter.js",
+      "path": "vendor/yoola-devkit/Template/kwaiStandard/engines/ks-adapter.js",
+      "sha256": "f88c7894781839fde59770ec70484b967b80f2ded81e331d5cba8fd99826eca6",
+      "bytes": 70097
+    },
+    {
+      "source": "vendor/yoola-devkit/Template/kwaiStandard/engines/spine-fx.js",
+      "path": "vendor/yoola-devkit/Template/kwaiStandard/engines/spine-fx.js",
+      "sha256": "64d14c9a388ca9e49be1766fe498a425f84f83d76224951177d71e816b95873f",
+      "bytes": 36764
+    },
+    {
+      "source": "vendor/yoola-devkit/Template/kwaiStandard/engines/spine38.js",
+      "path": "vendor/yoola-devkit/Template/kwaiStandard/engines/spine38.js",
+      "sha256": "71d2d4ab966b776768570f788693220e3d25ff6be321faf62ff58d8834a6fa39",
+      "bytes": 390888
+    },
+    {
+      "source": "vendor/yoola-devkit/Template/kwaiStandard/loaders/resource-loader.js",
+      "path": "vendor/yoola-devkit/Template/kwaiStandard/loaders/resource-loader.js",
+      "sha256": "1e2e1e13305b7cd8a872a16d6a82100b007b537fd21f09235b3f9370d1dc3285",
+      "bytes": 8650
+    },
+    {
+      "source": "vendor/yoola-devkit/Template/kwaiStandard/loaders/resource-manifest.js",
+      "path": "vendor/yoola-devkit/Template/kwaiStandard/loaders/resource-manifest.js",
+      "sha256": "d9189f4f806f432aa33e3681d295122a8001edef34a65b451cace619a4d449fd",
+      "bytes": 362
+    },
+    {
+      "source": "vendor/yoola-devkit/Template/kwaiStandard/loaders/subpackage-loader.js",
+      "path": "vendor/yoola-devkit/Template/kwaiStandard/loaders/subpackage-loader.js",
+      "sha256": "6295c6437b896850c5cf1a8e5ab60db2ead15b3761d38cfa5704fdb184e92b44",
+      "bytes": 4347
+    },
+    {
+      "source": "vendor/yoola-devkit/Template/kwaiStandard/main.js",
+      "path": "vendor/yoola-devkit/Template/kwaiStandard/main.js",
+      "sha256": "6334ea2d2ff64689251ba776bde5106af9557e93aa89726595d6c0864f451dd4",
+      "bytes": 6176
+    },
+    {
+      "source": "vendor/yoola-devkit/Template/kwaiStandard/manager/game-logger.js",
+      "path": "vendor/yoola-devkit/Template/kwaiStandard/manager/game-logger.js",
+      "sha256": "9ca9c328cc0a8f25909ef566978f35653f0b5e9e83d340f8a0b63c2705194b83",
+      "bytes": 8205
+    },
+    {
+      "source": "vendor/yoola-devkit/Template/kwaiadapter.js",
+      "path": "vendor/yoola-devkit/Template/kwaiadapter.js",
+      "sha256": "22542a5274ee2702bb68aef193d430d20312627dfb1d1c35787c8ae701fb67b5",
+      "bytes": 247
+    },
+    {
+      "source": "vendor/yoola-devkit/Template/project.config.json",
+      "path": "vendor/yoola-devkit/Template/project.config.json",
+      "sha256": "cb40162f50cb5c2f23278b613ba00bba1921af4fe7d652527bde55fa9bb2c355",
+      "bytes": 220
+    },
+    {
+      "source": "vendor/yoola-devkit/Template/res/README.md",
+      "path": "vendor/yoola-devkit/Template/res/README.md",
+      "sha256": "f99ef1d2382923258f4ec25823aedbe00db20619a8986bf8e650516c9995b81d",
+      "bytes": 2216
+    },
+    {
+      "source": "vendor/yoola-devkit/Template/res/spine/README.md",
+      "path": "vendor/yoola-devkit/Template/res/spine/README.md",
+      "sha256": "27159a521d6fc5abe9828103bda00f3af6c2bbdeb44ac391404bd1e9a7d20276",
+      "bytes": 1188
+    },
+    {
+      "source": "vendor/yoola-devkit/Template/subpackages/subpackage1/game.js",
+      "path": "vendor/yoola-devkit/Template/subpackages/subpackage1/game.js",
+      "sha256": "1f61d58d71dc56e6217292c4e7f4ca9264d348dcfc6ecc93c57a677a50494feb",
+      "bytes": 4282
+    },
+    {
+      "source": "vendor/yoola-devkit/Template/subpackages/subpackage2/game.js",
+      "path": "vendor/yoola-devkit/Template/subpackages/subpackage2/game.js",
+      "sha256": "1b12b70c8dee13e8be3c9c766caf3f48d53adbe0916d60a28883d321825991ae",
+      "bytes": 4282
+    },
+    {
+      "source": "vendor/yoola-devkit/Template/yoola-assets/yoola-assets.json",
+      "path": "vendor/yoola-devkit/Template/yoola-assets/yoola-assets.json",
+      "sha256": "f2577f8c73f9909fbb99775b8168c46f481e6dc42ee9355327445f99f74a781d",
+      "bytes": 99
+    },
+    {
+      "source": "vendor/yoola-devkit/UPSTREAM.json",
+      "path": "vendor/yoola-devkit/UPSTREAM.json",
+      "sha256": "7f76da98a727d5ecac36f1480da70efaad336217123377761347e6c0264d5af3",
+      "bytes": 23855
+    },
+    {
+      "source": "vendor/yoola-devkit/VERSION.txt",
+      "path": "vendor/yoola-devkit/VERSION.txt",
+      "sha256": "739d67c61fc394c1044dd0e19fa570f7af3dd144ec34477c2ccc1fe398431560",
+      "bytes": 361
+    },
+    {
+      "source": "vendor/yoola-devkit/config/aigc-context.template.json",
+      "path": "vendor/yoola-devkit/config/aigc-context.template.json",
+      "sha256": "bf9ba6c15c8cecf6327547a37ac28560d05cad6dad965fd1e94966ec2f7605d6",
+      "bytes": 556
+    },
+    {
+      "source": "vendor/yoola-devkit/config/update-config.json",
+      "path": "vendor/yoola-devkit/config/update-config.json",
+      "sha256": "f4fb3c1920083aa2b25e4972e5b5b246f4b271a4741b85367acc7e6e31132c01",
+      "bytes": 278
+    },
+    {
+      "source": "vendor/yoola-devkit/references/ad-placement-guide.md",
+      "path": "vendor/yoola-devkit/references/ad-placement-guide.md",
+      "sha256": "bb98fc54ad5d101428ddca1ce7a21e823a3c0b7b9342590fe07b345d1a38b77a",
+      "bytes": 4957
+    },
+    {
+      "source": "vendor/yoola-devkit/references/art-delivery.md",
+      "path": "vendor/yoola-devkit/references/art-delivery.md",
+      "sha256": "6b5746ddda3dfff15dcaff7e800a8d1b542d27316d4b8ed741d16850c506ab39",
+      "bytes": 8858
+    },
+    {
+      "source": "vendor/yoola-devkit/references/creator-delivery-format.md",
+      "path": "vendor/yoola-devkit/references/creator-delivery-format.md",
+      "sha256": "106985730a147e0cfc1fd3d0f22894aa9cc08820abc0563329e5d7b5174a22d1",
+      "bytes": 1847
+    },
+    {
+      "source": "vendor/yoola-devkit/references/engine-package-guide.md",
+      "path": "vendor/yoola-devkit/references/engine-package-guide.md",
+      "sha256": "836177066abd4aba0a58c5f463239572f881737a49d7ff3bf0e038eb55dbe4db",
+      "bytes": 5438
+    },
+    {
+      "source": "vendor/yoola-devkit/references/image-spec.md",
+      "path": "vendor/yoola-devkit/references/image-spec.md",
+      "sha256": "367b9093c0079ef363108d87ed34828117fa157f4f2f6a52fdb8fa95884022ea",
+      "bytes": 1778
+    },
+    {
+      "source": "vendor/yoola-devkit/references/js-runtime.md",
+      "path": "vendor/yoola-devkit/references/js-runtime.md",
+      "sha256": "522e436d14669039ce46cfd61f3aef0371ff002504210d86661c86cd91e9ad9f",
+      "bytes": 4781
+    },
+    {
+      "source": "vendor/yoola-devkit/references/kwai-api/KwaiAPI-index.md",
+      "path": "vendor/yoola-devkit/references/kwai-api/KwaiAPI-index.md",
+      "sha256": "7be634036f2853c57526b3c417a89184ca252e5ab747b4b517d9a1fee4b5c99e",
+      "bytes": 3870
+    },
+    {
+      "source": "vendor/yoola-devkit/references/kwai-api/ad/rewarded-ad.md",
+      "path": "vendor/yoola-devkit/references/kwai-api/ad/rewarded-ad.md",
+      "sha256": "7698df55727a48e3600ca656b0a304fe60f2194d8a60f06b72d6236b1769a775",
+      "bytes": 3489
+    },
+    {
+      "source": "vendor/yoola-devkit/references/kwai-api/base/lifecycle.md",
+      "path": "vendor/yoola-devkit/references/kwai-api/base/lifecycle.md",
+      "sha256": "fbff9c296ee45f3b5197652e20f6099b4cf2fd0bbba024bdf80dd7df98edb84f",
+      "bytes": 9469
+    },
+    {
+      "source": "vendor/yoola-devkit/references/kwai-api/base/system.md",
+      "path": "vendor/yoola-devkit/references/kwai-api/base/system.md",
+      "sha256": "88f6c1a54b2078fe738e5688881e7bf63b37d8da1ee46a1e925bfea7ab801737",
+      "bytes": 10990
+    },
+    {
+      "source": "vendor/yoola-devkit/references/kwai-api/base/touch.md",
+      "path": "vendor/yoola-devkit/references/kwai-api/base/touch.md",
+      "sha256": "02f2467008cfd8369213f22b7971dcade077e8aca971c3881a98636bd5e8ee14",
+      "bytes": 11197
+    },
+    {
+      "source": "vendor/yoola-devkit/references/kwai-api/commonuse/commonuse.md",
+      "path": "vendor/yoola-devkit/references/kwai-api/commonuse/commonuse.md",
+      "sha256": "b5824d544a2ddcb3ef6b25e312ec214132926e6b193ef5748db0917740657b31",
+      "bytes": 8655
+    },
+    {
+      "source": "vendor/yoola-devkit/references/kwai-api/data-analysis/data-analysis.md",
+      "path": "vendor/yoola-devkit/references/kwai-api/data-analysis/data-analysis.md",
+      "sha256": "de6d9f66b168d91fa068ebcebe31707632b9c7a7d2432e73d3ed65b5bc282266",
+      "bytes": 11348
+    },
+    {
+      "source": "vendor/yoola-devkit/references/kwai-api/device/accelerometer.md",
+      "path": "vendor/yoola-devkit/references/kwai-api/device/accelerometer.md",
+      "sha256": "10ba469f425185a5d8f75232754e777aaeeb9ae7924a0d76a99af60688b579bd",
+      "bytes": 4352
+    },
+    {
+      "source": "vendor/yoola-devkit/references/kwai-api/device/compass.md",
+      "path": "vendor/yoola-devkit/references/kwai-api/device/compass.md",
+      "sha256": "5e5955763da69bb2ec60d7d0ccf339db75434cfc6b3d3a3fd4fd45901ffbe5c8",
+      "bytes": 4654
+    },
+    {
+      "source": "vendor/yoola-devkit/references/kwai-api/device/gyroscope.md",
+      "path": "vendor/yoola-devkit/references/kwai-api/device/gyroscope.md",
+      "sha256": "9eb077d21d5d3fc58921633e2be059ab48499f7b2fd3efc65156a31bcc766040",
+      "bytes": 4446
+    },
+    {
+      "source": "vendor/yoola-devkit/references/kwai-api/device/keyboard.md",
+      "path": "vendor/yoola-devkit/references/kwai-api/device/keyboard.md",
+      "sha256": "7f72e724fac229bc4d9c224f5a89d741cb39199e55ace77366001cdd26652382",
+      "bytes": 8308
+    },
+    {
+      "source": "vendor/yoola-devkit/references/kwai-api/device/memory-warning.md",
+      "path": "vendor/yoola-devkit/references/kwai-api/device/memory-warning.md",
+      "sha256": "a9a8a065cf2685092f058398989452a532f94adf12731eae5125458d0e653f8c",
+      "bytes": 3288
+    },
+    {
+      "source": "vendor/yoola-devkit/references/kwai-api/device/motion.md",
+      "path": "vendor/yoola-devkit/references/kwai-api/device/motion.md",
+      "sha256": "a387df0cd4dfc341c090a44e255fdb5c91f84c9f791d8f81963a3d30b7669da3",
+      "bytes": 5383
+    },
+    {
+      "source": "vendor/yoola-devkit/references/kwai-api/device/vibrate.md",
+      "path": "vendor/yoola-devkit/references/kwai-api/device/vibrate.md",
+      "sha256": "26a61173a331e36cd119b4b73e4b350b6fbe587439cb5bdd05f71d7eabfa7245",
+      "bytes": 3146
+    },
+    {
+      "source": "vendor/yoola-devkit/references/kwai-api/file/file.md",
+      "path": "vendor/yoola-devkit/references/kwai-api/file/file.md",
+      "sha256": "ac3bc307fd92cd071ee53662962ecdb0328b6b100f7f134aa1dd2cc007c26e3d",
+      "bytes": 35588
+    },
+    {
+      "source": "vendor/yoola-devkit/references/kwai-api/game-community/game-community.md",
+      "path": "vendor/yoola-devkit/references/kwai-api/game-community/game-community.md",
+      "sha256": "37cdbeae149fd266e0766c92e877424cf9ae04e5c198d9b520d3127d6c61864e",
+      "bytes": 16724
+    },
+    {
+      "source": "vendor/yoola-devkit/references/kwai-api/interface/interact.md",
+      "path": "vendor/yoola-devkit/references/kwai-api/interface/interact.md",
+      "sha256": "4d855cf0f71619562ab713c8906399de9fbf2359b2fbd8af1b8199739cc61e3f",
+      "bytes": 16323
+    },
+    {
+      "source": "vendor/yoola-devkit/references/kwai-api/interface/menu.md",
+      "path": "vendor/yoola-devkit/references/kwai-api/interface/menu.md",
+      "sha256": "40f49399c802e0cd7b637b28a7863e4a64de9a255728d3942689b22244aaeca9",
+      "bytes": 6665
+    },
+    {
+      "source": "vendor/yoola-devkit/references/kwai-api/media/audio.md",
+      "path": "vendor/yoola-devkit/references/kwai-api/media/audio.md",
+      "sha256": "aeedbb61e0fca5e0c9ec63d4fa549d5e0591f679ec5d5a93ddc2322f3a1aba9b",
+      "bytes": 10742
+    },
+    {
+      "source": "vendor/yoola-devkit/references/kwai-api/media/image.md",
+      "path": "vendor/yoola-devkit/references/kwai-api/media/image.md",
+      "sha256": "0f42072ff4f9016ec7d52a15d1c5c82a85c03906c5364df8b9134748774e2bbf",
+      "bytes": 2419
+    },
+    {
+      "source": "vendor/yoola-devkit/references/kwai-api/media/video.md",
+      "path": "vendor/yoola-devkit/references/kwai-api/media/video.md",
+      "sha256": "ef3e52deedbccce91337e91319cea15537b728206cd94541b97a37d4f9b002e1",
+      "bytes": 22581
+    },
+    {
+      "source": "vendor/yoola-devkit/references/kwai-api/network/download.md",
+      "path": "vendor/yoola-devkit/references/kwai-api/network/download.md",
+      "sha256": "37deef187d85e9538c8bd7ac1e5c2fed40fb96f8e4496ba5fea7cf4f20739679",
+      "bytes": 10050
+    },
+    {
+      "source": "vendor/yoola-devkit/references/kwai-api/official/official.md",
+      "path": "vendor/yoola-devkit/references/kwai-api/official/official.md",
+      "sha256": "3c0dfcde7f73c202d66387a146d229781c9f2aa1ee2a7e774891ca40cdee00f7",
+      "bytes": 10963
+    },
+    {
+      "source": "vendor/yoola-devkit/references/kwai-api/open/auth.md",
+      "path": "vendor/yoola-devkit/references/kwai-api/open/auth.md",
+      "sha256": "89b0860cda3aa2a8e5a7f22d525515f27770ec293a936f761b3d363d083f7406",
+      "bytes": 10190
+    },
+    {
+      "source": "vendor/yoola-devkit/references/kwai-api/open/feed-subscribe.md",
+      "path": "vendor/yoola-devkit/references/kwai-api/open/feed-subscribe.md",
+      "sha256": "09050a005951dd2f4b7e9ab217f6a85125ca6a01bcd164bfa42d483496670b73",
+      "bytes": 8240
+    },
+    {
+      "source": "vendor/yoola-devkit/references/kwai-api/open/login.md",
+      "path": "vendor/yoola-devkit/references/kwai-api/open/login.md",
+      "sha256": "fb5db234b89739529f0fc696bdfe809d79e37f64d7c79f3aba4ea13018f20e40",
+      "bytes": 9777
+    },
+    {
+      "source": "vendor/yoola-devkit/references/kwai-api/open/user-info.md",
+      "path": "vendor/yoola-devkit/references/kwai-api/open/user-info.md",
+      "sha256": "ebfde9e44df204807cf2c83ec0436f3289668a3f5e0efc9c030e119518fc8b27",
+      "bytes": 6027
+    },
+    {
+      "source": "vendor/yoola-devkit/references/kwai-api/record/record.md",
+      "path": "vendor/yoola-devkit/references/kwai-api/record/record.md",
+      "sha256": "0edfe5aeeae144156e56cc85fb89a1028d6232a971ae8431313cf0536537a848",
+      "bytes": 22839
+    },
+    {
+      "source": "vendor/yoola-devkit/references/kwai-api/render/canvas.md",
+      "path": "vendor/yoola-devkit/references/kwai-api/render/canvas.md",
+      "sha256": "b88a7924390f53184c929b999357cced9a1d4091613af36f53322fb5dbfeb101",
+      "bytes": 5343
+    },
+    {
+      "source": "vendor/yoola-devkit/references/kwai-api/render/font.md",
+      "path": "vendor/yoola-devkit/references/kwai-api/render/font.md",
+      "sha256": "4cb16491a138364a2289c8fe437d4a591f2ec3ac1c93d1edf3a56c23edebffbe",
+      "bytes": 5623
+    },
+    {
+      "source": "vendor/yoola-devkit/references/kwai-api/render/frame-rate.md",
+      "path": "vendor/yoola-devkit/references/kwai-api/render/frame-rate.md",
+      "sha256": "e4b4d8ecd1d3bfbb6e37e0d0b11c6cc764c4e87bf72ac6979426d5183d597c6e",
+      "bytes": 4453
+    },
+    {
+      "source": "vendor/yoola-devkit/references/kwai-api/render/image.md",
+      "path": "vendor/yoola-devkit/references/kwai-api/render/image.md",
+      "sha256": "f65cd507e5144fbd5fbffddbeec7e28331d9918a3a6afc2d4193d753bcfd2e27",
+      "bytes": 8080
+    },
+    {
+      "source": "vendor/yoola-devkit/references/kwai-api/repost/repost.md",
+      "path": "vendor/yoola-devkit/references/kwai-api/repost/repost.md",
+      "sha256": "5ce82abf8d0f6f871646d8ec5d0cc8f248f2f423f475151ba53b8e4da8299556",
+      "bytes": 9113
+    },
+    {
+      "source": "vendor/yoola-devkit/references/kwai-api/shortcut/shortcut.md",
+      "path": "vendor/yoola-devkit/references/kwai-api/shortcut/shortcut.md",
+      "sha256": "2aec746d5e3ccc053d9f0d98f83e51b5f6a56822c2f451c1fffeb16185a78da9",
+      "bytes": 11181
+    },
+    {
+      "source": "vendor/yoola-devkit/references/kwai-api/sider-bar/sider-bar.md",
+      "path": "vendor/yoola-devkit/references/kwai-api/sider-bar/sider-bar.md",
+      "sha256": "e10763da3982e2cab7ac74abd0e932f15c72d09bbf6ae0f1b058fe620bce37a2",
+      "bytes": 11776
+    },
+    {
+      "source": "vendor/yoola-devkit/references/kwai-api/storage/storage.md",
+      "path": "vendor/yoola-devkit/references/kwai-api/storage/storage.md",
+      "sha256": "a5cca274bae11a2d4e9430e6fdbeebb885cda44acd80bff7a335abdba3d48c75",
+      "bytes": 19089
+    },
+    {
+      "source": "vendor/yoola-devkit/references/kwai-api/subpackage/subpackage.md",
+      "path": "vendor/yoola-devkit/references/kwai-api/subpackage/subpackage.md",
+      "sha256": "94b7aabac0b3ecc9b50ef22c071a556308dca7611a9a44a349b4830518644f69",
+      "bytes": 12277
+    },
+    {
+      "source": "vendor/yoola-devkit/references/kwai-minigame-spec.md",
+      "path": "vendor/yoola-devkit/references/kwai-minigame-spec.md",
+      "sha256": "29e51cc95ea199494f79ea24df25ce6480db8e74b9403c6a8662b1a0f3cda74a",
+      "bytes": 7835
+    },
+    {
+      "source": "vendor/yoola-devkit/references/kwai-open-api.md",
+      "path": "vendor/yoola-devkit/references/kwai-open-api.md",
+      "sha256": "d2c92be32938f260b891b57d1e67e7692133041158ef1840e1892eb9dc848286",
+      "bytes": 2558
+    },
+    {
+      "source": "vendor/yoola-devkit/references/package-analysis-prompt.md",
+      "path": "vendor/yoola-devkit/references/package-analysis-prompt.md",
+      "sha256": "298f0af23ea8bfa64f222f306d257c0244cff320ab241dc2c2213ce862650b33",
+      "bytes": 1294
+    },
+    {
+      "source": "vendor/yoola-devkit/references/performance-budget.md",
+      "path": "vendor/yoola-devkit/references/performance-budget.md",
+      "sha256": "4ad7f62bab6bbc6ebeea2aabb364f70058ba9bee8356c7fcb1afc4a07ed18057",
+      "bytes": 2911
+    },
+    {
+      "source": "vendor/yoola-devkit/references/render-api.md",
+      "path": "vendor/yoola-devkit/references/render-api.md",
+      "sha256": "b58434089058253ef08515eae8570f43af28fbcffd0e4ad3e43175d1a001f9e5",
+      "bytes": 5655
+    },
+    {
+      "source": "vendor/yoola-devkit/references/resource-spec.md",
+      "path": "vendor/yoola-devkit/references/resource-spec.md",
+      "sha256": "d8264ed6ded50648b13f4d113645f11932d1cab6c4fd143bab541e80c65bccd1",
+      "bytes": 7706
+    },
+    {
+      "source": "vendor/yoola-devkit/references/subpackage-rules.md",
+      "path": "vendor/yoola-devkit/references/subpackage-rules.md",
+      "sha256": "d51feef7ddf041545afe0b7990dc480dbbb2124407409cdb8d8c61c444ee70b1",
+      "bytes": 4188
+    },
+    {
+      "source": "vendor/yoola-devkit/references/troubleshooting.md",
+      "path": "vendor/yoola-devkit/references/troubleshooting.md",
+      "sha256": "50f6ca4b4053e357da1ce1c300201ba45b28f7b9ef473e53d3cc66fe0082513c",
+      "bytes": 4573
+    },
+    {
+      "source": "vendor/yoola-devkit/references/yoola-assets-spec.md",
+      "path": "vendor/yoola-devkit/references/yoola-assets-spec.md",
+      "sha256": "05cb9d4d977b8a137a1f1fac6f4ce837ec94d2f25cc12c624ddf14308ea6f661",
+      "bytes": 1225
+    },
+    {
+      "source": "vendor/yoola-devkit/scripts/build-zip.mjs",
+      "path": "vendor/yoola-devkit/scripts/build-zip.mjs",
+      "sha256": "6279b6f8676dd9e66e18c9c44fa23596ff67d3605d33dbc3677b08bb7b28d1f7",
+      "bytes": 5706
+    },
+    {
+      "source": "vendor/yoola-devkit/scripts/defringe-sprites.mjs",
+      "path": "vendor/yoola-devkit/scripts/defringe-sprites.mjs",
+      "sha256": "d3785598dc73f06154534ee130d840bafe684a78d46c5f69e4975b03c9f70c12",
+      "bytes": 8662
+    },
+    {
+      "source": "vendor/yoola-devkit/scripts/engine-detect.mjs",
+      "path": "vendor/yoola-devkit/scripts/engine-detect.mjs",
+      "sha256": "d36b137106557e0426fba03739ef5ce85c3e283459ddfe8f3a8c500cb84fad9b",
+      "bytes": 1512
+    },
+    {
+      "source": "vendor/yoola-devkit/scripts/package-files.mjs",
+      "path": "vendor/yoola-devkit/scripts/package-files.mjs",
+      "sha256": "cc9bb151c4810c8011e2b00c75a702678bcc76a8a3d94c71c8a4658d61ff93a8",
+      "bytes": 1564
+    },
+    {
+      "source": "vendor/yoola-devkit/scripts/prepare-engine-package.mjs",
+      "path": "vendor/yoola-devkit/scripts/prepare-engine-package.mjs",
+      "sha256": "65e7d5d1275d90445754db54e904e16342b671f1e3c2df6796d4679de57e5ae0",
+      "bytes": 6133
+    },
+    {
+      "source": "vendor/yoola-devkit/scripts/scaffold-init.mjs",
+      "path": "vendor/yoola-devkit/scripts/scaffold-init.mjs",
+      "sha256": "326ac5a1b5bdf774db1e90e428ea445af1f869204f0f055e2ca7f3cb81f4c60e",
+      "bytes": 5825
+    },
+    {
+      "source": "vendor/yoola-devkit/scripts/scaffold-preview.mjs",
+      "path": "vendor/yoola-devkit/scripts/scaffold-preview.mjs",
+      "sha256": "f10767b8cdade7863400521437eb18dcc51e8bbe4cba085df41c73d9afbf33d7",
+      "bytes": 3094
+    },
+    {
+      "source": "vendor/yoola-devkit/scripts/validate-package.mjs",
+      "path": "vendor/yoola-devkit/scripts/validate-package.mjs",
+      "sha256": "ed7ba2cd135402cc4402af4d04ee307926f6d254aa20ceb9d31cdc19b115a1e3",
+      "bytes": 35591
+    },
+    {
+      "source": "vendor/yoola-devkit/skill-package.json",
+      "path": "vendor/yoola-devkit/skill-package.json",
+      "sha256": "1c55d25714a3c5a41fa7a9773fa5c10f3685d0d08a528fb8512df29122e73239",
+      "bytes": 365
+    },
+    {
+      "source": "vendor/yoola-devkit/template-manifest-history.json",
+      "path": "vendor/yoola-devkit/template-manifest-history.json",
+      "sha256": "5170206f9e1a3973d543bbd86260e5d00aebceb27a87b8a914de5eb5fe9927fa",
+      "bytes": 8619
+    },
+    {
+      "source": "vendor/yoola-devkit/template-manifest.json",
+      "path": "vendor/yoola-devkit/template-manifest.json",
+      "sha256": "3f990dabfdfd7f35f026c5c2f27ea78487963eeed882c2ae1238260a601b0427",
+      "bytes": 4126
+    }
+  ]
+}

@@ -1,0 +1,18 @@
+#!/usr/bin/env node
+// Offline exact font measurements from the reference along an existing route.
+import fs from'node:fs/promises';import path from'node:path';import{createHash}from'node:crypto';
+import{startServer}from'../lib/fidelity/server.mjs';import{loadConfig,validateFlow}from'../lib/fidelity/lib/config.mjs';
+import{fontMetricKey}from'../assets/runtime/font-metric-key.js';
+const args=process.argv.slice(2),get=k=>args[args.indexOf('--'+k)+1];if(!['config','flow','out'].every(k=>args.includes('--'+k)))throw Error('Usage: trace-text-widths.mjs --config compare.json --flow flow.json --out text-widths.json');
+const out=path.resolve(get('out'));if(await fs.stat(out).catch(()=>null))throw Error('Refuse to overwrite measured font evidence');const config=await loadConfig(get('config')),flowFile=path.resolve(get('flow')),flowBytes=await fs.readFile(flowFile),flow=JSON.parse(flowBytes);if(flow.timing?.afterActionMs!==undefined)config.afterActionMs=flow.timing.afterActionMs;validateFlow(flow,config);
+const report={version:1,diagnosticOnly:true,notAcceptanceEvidence:true,completed:false,viewport:config.viewport,flow:flowFile,flowSha256:createHash('sha256').update(flowBytes).digest('hex'),textWidths:Object.create(null),errors:[]},app=await startServer({port:0,artifactsDir:out+'.artifacts'});
+try{
+ await app.session.start(config);const page=app.session.pages.candidate.page;
+ await page.evaluate(()=>{const e=window.__canvasFull;if(!e?.layout?.widthOf)throw Error('Expected converted Canvas engine');const requests=new Map(),original=e.layout.widthOf;window.__textWidthRequests=requests;e.layout.widthOf=function(text,style,...rest){const font=e.styles.referenceFonts.get(style)||style.font,key=JSON.stringify([font,String(text)]);if(!requests.has(key)){if(requests.size>=100000||String(text).length>4096)throw Error('Text measurement trace exceeds its explicit bounds');requests.set(key,{font,text:String(text)});}return original.call(this,text,style,...rest)};});
+ for(const step of flow.steps)await app.session.perform(step);
+ const requests=await page.evaluate(()=>[...window.__textWidthRequests.values()]);
+ const measured=await app.session.pages.reference.page.evaluate(async requests=>{await document.fonts.ready;const c=document.createElement('canvas').getContext('2d');return requests.map(({font,text})=>{if(!CSS.supports('font',font))throw Error('Invalid traced font '+font);c.font=font;if(!document.fonts.check(font,text))throw Error('Reference font not ready '+font);return{font,text,width:c.measureText(text).width,canvasFont:c.font}});},requests);
+ for(const m of measured){if(!Number.isFinite(m.width)||m.width<0)throw Error('Invalid measured width');const font=fontMetricKey(m.font),table=report.textWidths[font]??=Object.create(null);if(Object.hasOwn(table,m.text)&&table[m.text]!==m.width)throw Error('Conflicting exact font width');table[m.text]=m.width;}
+ report.measurements=measured.length;report.fonts=[...new Set(measured.map(m=>m.font))];report.checkpoints=app.session.checkpoints.map(c=>({name:c.name,passed:c.passed,diff:c.metrics.diffRatio,stateEqual:c.stateEqual,runtimeErrors:c.runtimeErrors}));report.rawReport=path.join(app.session.outputDir,'report.json');report.diagnostics=app.session.diagnostics;
+ if(Object.values(report.diagnostics).flat().some(d=>d.kind!=='warning'))throw Error('Runtime error during exact font trace');report.completed=true;
+}catch(e){report.errors.push(String(e.stack||e));process.exitCode=1;}finally{await app.close();await fs.mkdir(path.dirname(out),{recursive:true});await fs.writeFile(out,JSON.stringify(report,null,2));console.log(JSON.stringify({completed:report.completed,measurements:report.measurements,fonts:report.fonts?.length,errors:report.errors,out}));}

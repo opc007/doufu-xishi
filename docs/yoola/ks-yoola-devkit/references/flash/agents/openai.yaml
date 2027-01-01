@@ -1,0 +1,4 @@
+interface:
+  display_name: "AGW 剧游 Flash"
+  short_description: "把人物故事或现有素材快速制作成可试玩的互动剧游"
+  default_prompt: "使用 $agw-video-adaptation-flash 把这段人物故事快速制作成可本地试玩的剧游。"

@@ -1,0 +1,11 @@
+{
+  "name": "ks-yoola-devkit",
+  "version": "0.0.23",
+  "ks-meta": {
+    "displayName": "Yoola 互动作品开发",
+    "platform": [
+      "MyFlicker-Work模式",
+      "MyFlicker-Code模式"
+    ]
+  }
+}
